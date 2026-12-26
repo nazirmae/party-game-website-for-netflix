@@ -1,0 +1,40 @@
+let ctx, master, tune, on = true, music = true;
+export const state = { get sound() { return on; }, get music() { return music; } };
+export function unlock() {
+  if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination); }
+  ctx.resume?.();
+}
+function note(f, at, len, type = "triangle", vol = 0.2, slide) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, at + len);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+  o.connect(g).connect(master); o.start(at); o.stop(at + len + 0.02);
+}
+function noise(at, len, vol, freq) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol; s.connect(f).connect(g).connect(master); s.start(at);
+}
+const FX = {
+  join: (n) => [523, 659, 784].forEach((f, i) => note(f, n + i * 0.07, 0.18)), tap: (n) => note(660, n, 0.08, "square", 0.06), lock: (n) => { note(392, n, 0.1); note(587, n + 0.08, 0.2); },
+  tick: (n) => note(1100, n, 0.05, "square", 0.08), horn: (n) => [220, 277, 330].forEach((f) => note(f, n, 0.8, "sawtooth", 0.07)),
+  coin: (n) => [988, 1319, 1568, 2093].forEach((f, i) => note(f, n + i * 0.06, 0.25, "triangle", 0.16)), split: (n) => [784, 988].forEach((f, i) => note(f, n + i * 0.1, 0.25)),
+  crash: (n) => { noise(n, 0.5, 0.7, 900); note(180, n, 0.5, "sawtooth", 0.15, 50); }, boom: (n) => { noise(n, 0.8, 1, 500); note(110, n, 0.6, "sine", 0.6, 35); },
+  curse: (n) => [330, 311, 294, 220].forEach((f, i) => note(f, n + i * 0.16, 0.35, "sawtooth", 0.1)), block: (n) => { note(1400, n, 0.3, "square", 0.1, 700); noise(n, 0.15, 0.4, 5000); },
+  win: (n) => [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => note(f, n + i * 0.16, 0.4, "triangle", 0.22)),
+};
+export const sfx = (k) => { if (ctx && on) FX[k](ctx.currentTime + 0.01); };
+// An original 6/8 jig in D minor: melody and bass, one entry per eighth note.
+const M = "D4 F4 A4 D5 - A4 C5 A4 F4 G4 - - E4 G4 C5 E5 - C5 D5 A4 F4 A4 - - D4 F4 A4 D5 - E5 F5 E5 D5 C5 - A4 G4 A4 G4 F4 E4 C4 D4 - - D4 - -".split(" ");
+const B = ["D3", "F3", "C3", "D3", "D3", "A2", "C3", "D3"], S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9 };
+const hz = (s) => 440 * 2 ** ((S[s[0]] + (+s[1] + 1) * 12 - 69) / 12);
+export function playMusic(yes) {
+  clearInterval(tune); tune = null; if (!yes || !ctx || !music || !on) return;
+  let i = 0, at = ctx.currentTime + 0.1;
+  tune = setInterval(() => { if (at < ctx.currentTime) at = ctx.currentTime + 0.05;
+    while (at < ctx.currentTime + 0.4) {
+      const m = M[i % 48], b = hz(B[Math.floor((i % 48) / 6)]); if (m !== "-") note(hz(m), at, 0.22, "square", 0.022);
+      if (i % 6 === 0) note(b, at, 0.35, "triangle", 0.12); if (i % 6 === 3) note(b * 1.5, at, 0.25, "triangle", 0.08); at += 0.165; i++;
+    } }, 120);
+}
+export function toggle(k) { if (k === "sound") on = !on; else music = !music; }
