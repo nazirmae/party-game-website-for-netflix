@@ -67,3 +67,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .tools{bottom:auto;top:calc(var(--u)*8)}.corner{right:auto;bottom:auto;left:calc(var(--u)*2);top:calc(var(--u)*4.7);color:var(--ink);opacity:1}
 .lobby~.tools,.podium~.tools{top:auto;bottom:calc(var(--u)*1.2)}.podium~.corner{display:none}
 .s1>div{height:calc(var(--u)*17.5)}.s2>div{height:calc(var(--u)*14)}.s3>div{height:calc(var(--u)*12)}
+/* Netlify's free-plan badge sits in the bottom-right 64px: keep that strip clear */
+.phone{padding-bottom:calc(70px + env(safe-area-inset-bottom))}.fleet{bottom:max(var(--u)*2.2,60px)}.lockbtn{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:2}
+.phone .btn:disabled{opacity:1;background:#6f7f78}
+@media (max-height:700px){.ph-pick h2{font-size:26px;margin-bottom:6px}.ph-chests{gap:8px}.ph-chests button{padding:6px}.ph-chests .chest-art{width:min(58px,66%)}.ph-chests b{font-size:28px}.ph-acts{margin-top:8px;gap:8px}.ph-acts button{padding:7px 6px;font-size:17px}.ph-acts small{font-size:13px}}
