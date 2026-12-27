@@ -1,5 +1,5 @@
 // The shelf: every game, how it looks on the menu, and the picker that swaps games without anybody joining again.
-import { t, list } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { minds } from "./art.js"; import { fleetCard } from "./pirates-art.js"; import { haunted } from "./hunt-art.js"; import { courtCard } from "./court-art.js"; import { saidCard } from "./said-art.js"; import { garageCard } from "./garage-art.js"; import { arena } from "./last-art.js"; import { trio } from "./heist-art.js"; import { fibber } from "./tale-art.js"; import { globe } from "./debt-art.js"; import { ball } from "./cast.js"; import { SOLO } from "./site.js";
+import { t, list } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { minds } from "./art.js"; import { fleetCard } from "./pirates-art.js"; import { haunted } from "./hunt-art.js"; import { courtCard } from "./court-art.js"; import { saidCard } from "./said-art.js"; import { apagonCard } from "./apagon-art.js"; import { garageCard } from "./garage-art.js"; import { arena } from "./last-art.js"; import { trio } from "./heist-art.js"; import { fibber } from "./tale-art.js"; import { globe } from "./debt-art.js"; import { ball } from "./cast.js"; import { SOLO } from "./site.js";
 export const SHELF = [
   { id: "farsante", min: 3, max: 10, color: "#7a45cf", art: ball, skin: "masked" },
   { id: "heist", min: 2, color: "#22b573", art: trio, skin: "sneaky" }, { id: "brain", min: 3, color: "#ffd23f", art: minds, skin: "pinky" }, { id: "last", min: 2, color: "#ff8552", art: arena, skin: "tidal" },
@@ -7,6 +7,7 @@ export const SHELF = [
   { id: "pirates", min: 2, color: "#4aa8ff", art: fleetCard }, { id: "carnage", min: 3, color: "#6d5ce8", art: haunted },
   { id: "court", min: 2, color: "#d9764a", art: courtCard }, { id: "said", min: 2, max: 10, color: "#2cc4c0", art: saidCard, skin: "saidy" },
   { id: "garage", min: 2, color: "#e5574f", art: garageCard, skin: "garry" },
+  { id: "apagon", min: 3, color: "#f2b84b", art: apagonCard, skin: "aparty" },
 ];
 export const shelf = (id) => SHELF.find((g) => g.id === id);
 // Colours that belong to one game: the page wears them only while that game is on.

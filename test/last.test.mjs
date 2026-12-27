@@ -41,6 +41,6 @@ test("the hundred newest: solvable, in both languages, and small enough to send"
 });
 test("hot potato is a special round of this game, not a game on the menu", async () => {
   const { potatoTurn } = await import("../public/last-potato.js"); assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter(potatoTurn), [3, 7, 11]); assert(!KINDS.includes("potato")); assert(ICON.potato);
-  const { SHELF } = await import("../public/games.js"); assert(!SHELF.some((g) => g.id === "potato")); assert.equal(SHELF.length, 11);
+  const { SHELF } = await import("../public/games.js"); assert(!SHELF.some((g) => g.id === "potato")); assert.equal(SHELF.length, 12);
 });
 test("no text of the newer challenges overwrites another text", async () => { const { readFile } = await import("node:fs/promises"), src = await readFile(new URL("../public/i18n.js", import.meta.url), "utf8"); for (const k of Object.keys(MORE_ES)) assert(!new RegExp(`[ ,{]${k}: "`).test(src), k); assert.deepEqual(Object.keys(MORE_ES), Object.keys(MORE_EN)); });

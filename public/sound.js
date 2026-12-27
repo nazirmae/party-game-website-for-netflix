@@ -54,6 +54,8 @@ const TUNES = {
   court: { m: "D4 - - F4 - - A4 - G4 - F4 - E4 - - - D4 - - A4 - - G4 - F4 - E4 - D4 - - -".split(" "), b: ["D3", "A2", "C3", "A2", "D3", "F2", "A2", "D3"], bar: 4, step: 0.23 },
   // Original game-show mambo in C for 100 Latinos Said.
   said: { m: "C5 - G4 C5 - E5 - C5 D5 - B4 D5 - F5 - - E5 - C5 E5 - G5 - E5 D5 - B4 G4 C5 - - -".split(" "), b: ["C3", "G2", "D3", "G2", "C3", "E3", "G2", "C3"], bar: 4, step: 0.15 },
+  // Original tiptoeing son in A minor for Apagón.
+  apagon: { m: "A3 - - E4 - - C4 - B3 - - E4 - - - - A3 - - F4 - - D4 - C4 - B3 - A3 - - -".split(" "), b: ["A2", "E3", "A2", "E3", "D3", "F2", "E3", "A2"], bar: 4, step: 0.17 },
   // Original swaggering guajira in G minor for Garage Wars.
   garage: { m: "D4 - G4 - B4 - G4 A4 - - F4 - D4 - - - C4 - F4 - A4 - F4 G4 - - D4 - B3 - - -".split(" "), b: ["G2", "D3", "F2", "C3", "F2", "C3", "G2", "D3"], bar: 4, step: 0.16 },
   // Original slow creep for Carnage.
