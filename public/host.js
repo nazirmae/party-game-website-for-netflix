@@ -1,7 +1,7 @@
 import { t, list, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, sleep, stayAwake, COLORS, AVATARS } from "./util.js";
 import { ship, chest, scene, frontWave } from "./art.js"; import qrcode from "./qrcode.js"; import * as snd from "./sound.js";
 import { planTwists, makeChests, resolve, botPick, validPick, RAIDS, GUARDS } from "./rules.js";
-import { home, launch } from "./main.js";
+import { home, launch } from "./main.js"; import { crown, crowns, swapButton, openPicker, luggage } from "./games.js";
 const { sfx } = snd, PICK = 25000, GRACE = 2500, BOTS = ["Barnaby", "Marina", "Salty", "Coco", "Pepe", "Pearl", "Rusty"];
 
 export function runHost(app, room) {
@@ -30,7 +30,7 @@ export function runHost(app, room) {
       if (e.code === "no_room" || e.code === "not_host") { over = true; saved.set("gpHost", null); return home(); }
       if (bad === 3) app.insertAdjacentHTML("beforeend", `<p class="neterr" role="alert">${t("net")}</p>`);
     }
-    busy = false; if (dirty) tick();
+    busy = false; if (dirty && !over) tick();
   }
   const timer = setInterval(() => (over ? clearInterval(timer) : tick()), 1000);
 
@@ -73,7 +73,8 @@ export function runHost(app, room) {
       else { snd.toggle(k); label(); snd.playMusic(true); }
     }));
   }
-  const show = (html, cls = "") => { ui.overlay.hidden = !html; ui.overlay.className = "overlay " + cls; ui.overlay.innerHTML = html; };
+  const show = (html, cls = "") => { ui.overlay.hidden = !html; ui.overlay.className = "overlay " + cls; ui.overlay.innerHTML = html; const s = $("[data-swap]", ui.overlay); if (s) s.onclick = swap; };
+  const swap = () => { snd.unlock(); openPicker(app, G, "pirates", async (to) => { over = true; run++; snd.playMusic(false); while (busy) await sleep(40); launch(to, luggage(room, G)); }); };
   const say = (html) => { ui.caption.innerHTML = html ? `<p>${html}</p>` : ""; };
   function drawFleet() {
     const top = Math.max(...G.players.map((p) => p.was));
@@ -85,12 +86,11 @@ export function runHost(app, room) {
   function drawLobby() {
     const url = `${location.origin}/?room=${room.code}`, q = qrcode(0, "M"); q.addData(url); q.make();
     const n = q.getModuleCount(); let d = ""; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    show(`<div class="lob-l"><h1>Greedy Pirates</h1><ol>${[1, 2, 3, 4].map((i) => `<li>${t("how" + i)}</li>`).join("")}</ol>
-      <div class="crew">${G.players.length ? G.players.map((p) => `<button data-kick="${esc(p.id)}" style="--c:${COLORS[p.col]}" title="${t("kick")}"><span>${esc(p.av)}</span>${esc(p.name)}</button>`).join("") : `<p>${t("waiting")}</p>`}</div>
-      <div class="lob-b"><button class="btn gold" data-start ${G.players.length < 2 ? "disabled" : ""}>${G.players.length < 2 ? t("need") : t("ready")}</button><button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button></div></div>
+    show(`<div class="lob-l"><h1>${t("pirates")}</h1><ol>${[1, 2, 3, 4].map((i) => `<li>${t("how" + i)}</li>`).join("")}</ol>
+      <div class="crew">${G.players.length ? G.players.map((p) => `<button data-kick="${esc(p.id)}" style="--c:${COLORS[p.col]}" title="${t("kick")}"><span>${esc(p.av)}</span>${crowns(G, p.id)}${esc(p.name)}</button>`).join("") : `<p>${t("waiting")}</p>`}</div>
+      <div class="lob-b"><button class="btn gold" data-start ${G.players.length < 2 ? "disabled" : ""}>${G.players.length < 2 ? t("need", { n: 2 }) : t("ready")}</button><button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button>${swapButton()}</div></div>
       <div class="lob-r"><svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="${t("scan")}"><path d="${d}"/></svg><p>${t("scan")}<br>${t("or")} <b>${esc(location.host)}</b></p><div class="code">${esc(room.code)}</div>
-      <div class="opts"><span>${t("rounds")}</span>${[5, 8, 10].map((r) => `<button data-r="${r}" aria-pressed="${G.rounds === r}">${r}</button>`).join("")}<button data-lang>${t("lang")}</button></div>${["potato", "carnage"].map((o) => `<button class="link" data-switch="${o}">${t("switch", { a: t(o) })}</button>`).join("")}</div>`, "lobby");
-    $$("[data-switch]").forEach((b) => b.onclick = () => { snd.unlock(); over = true; launch(b.dataset.switch, { ...room, game: null, seed: { game: G.game + 1, gone: G.gone } }); });
+      <div class="opts"><span>${t("rounds")}</span>${[5, 8, 10].map((r) => `<button data-r="${r}" aria-pressed="${G.rounds === r}">${r}</button>`).join("")}<button data-lang>${t("lang")}</button></div></div>`, "lobby");
     $("[data-start]").onclick = () => { snd.unlock(); start(); };
     $("[data-bot]").onclick = () => { snd.unlock(); const used = G.players.map((p) => p.name), name = BOTS.find((b) => !used.includes(b)), av = AVATARS.find((a) => !G.players.some((p) => p.av === a));
       add({ id: "bot" + Math.random().toString(36).slice(2, 9), bot: true, name, av }); sfx("join"); drawLobby(); changed(); };
@@ -182,10 +182,10 @@ export function runHost(app, room) {
     show(`<div class="board"><h2>${t("standings")}</h2>${ranked().map((p, i) => { const d = p.gold - p.was; return `<div class="row" style="--c:${COLORS[p.col]};--i:${i}"><em>${place(p)}</em><span>${esc(p.av)} ${esc(p.name)}</span><i><u style="width:${(p.gold / max) * 100}%"></u></i><b>${p.gold}</b><small class="${d < 0 ? "minus" : ""}">${d ? (d < 0 ? "−" : "+") + Math.abs(d) : ""}</small></div>`; }).join("")}</div>`, "stand");
   }
   function podium() {
-    G.phase = "podium"; changed(); snd.playMusic(false); sfx("win"); const r = ranked(), win = r.filter((p) => p.gold === r[0].gold), order = [r[1], r[0], r[2]];
+    const r = ranked(), win = r.filter((p) => p.gold === r[0].gold); G.phase = "podium"; crown(G, win.map((p) => p.id)); changed(); snd.playMusic(false); sfx("win"); const order = [r[1], r[0], r[2]];
     ui.isl.textContent = ""; say("");
     show(`<h2>${t(win.length > 1 ? "tie" : "winner", { a: list(win.map((p) => nm(p.id))) })}</h2><div class="pod">${order.map((p, i) => p ? `<div class="step s${[2, 1, 3][i]}" style="--c:${COLORS[p.col]}">${ship(COLORS[p.col], esc(p.av))}<div><em>${place(p)}</em><b>${esc(p.name)}</b><span>${p.gold}</span></div></div>` : "").join("")}</div>
-      ${r.length > 3 ? `<p class="rest">${r.slice(3).map((p) => `${place(p)}. ${esc(p.av)} ${esc(p.name)} ${p.gold}`).join(" &nbsp; ")}</p>` : ""}<div class="lob-b"><button class="btn gold" data-again>${t("again")}</button><button class="btn" data-lob>${t("newcrew")}</button></div>`, "podium");
+      ${r.length > 3 ? `<p class="rest">${r.slice(3).map((p) => `${place(p)}. ${esc(p.av)} ${esc(p.name)} ${p.gold}`).join(" &nbsp; ")}</p>` : ""}<div class="lob-b"><button class="btn gold" data-again>${t("again")}</button><button class="btn" data-lob>${t("newcrew")}</button>${swapButton()}</div>`, "podium");
     for (let i = 0; i < 46; i++) ui.fx.insertAdjacentHTML("beforeend", `<i class="rain" style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 2.5}s"></i>`);
     $("[data-again]").onclick = () => start(); $("[data-lob]").onclick = toLobby;
   }

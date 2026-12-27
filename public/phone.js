@@ -1,5 +1,5 @@
 import { t, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, stayAwake, COLORS } from "./util.js"; import { chest } from "./art.js"; import { sfx, unlock } from "./sound.js";
-import { joinForm } from "./main.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js";
+import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js";
 export function runPhone(app, seat) {
   let S = null, sel = null, locked = null, whom = false, deadline = 0, shown = "", fails = 0, dead = false, lastV = -1, lastNew = Date.now(), notice = "";
   app.className = "phone"; app.innerHTML = `<div class="ph-wait"><h2>…</h2></div>`; stayAwake();
@@ -19,14 +19,14 @@ export function runPhone(app, seat) {
     if (dead || !S) return;
     if (S.lang !== getLang()) setLang(S.lang);
     const me = S.players.find((p) => p.id === seat.id), key = JSON.stringify([S.app, S.phase, S.turn, S.captain, me, sel, locked, whom, S.players.length, S.lang, notice]);
-    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; app.classList.toggle("spudly", S.app === "potato"); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("minded", S.app === "brain"); app.classList.toggle("shady", S.app === "heist");
+    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; dress(S.app); app.classList.toggle("spudly", S.app === "potato"); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("minded", S.app === "brain"); app.classList.toggle("shady", S.app === "heist");
     if (!hot) app.classList.remove("hotnow");
     const col = me ? COLORS[me.col] : "#ffc52e"; app.style.setProperty("--me", col);
     const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(seat.av)} ${esc(seat.name)}</b>${me && S.app === "pirates" && S.phase !== "lobby" ? `<b class="purse">${me.gold} ${t("gold")}</b>` : `<b>${esc(seat.code)}</b>`}</header>`;
     const big = (h, p, extra = "") => (app.innerHTML = `${bar}<div class="ph-wait"><div class="ph-av">${esc(seat.av)}</div><h2>${h}</h2><p>${p}</p>${notice ? `<p class="err" role="alert">${notice}</p>` : ""}${extra}</div>`);
     if (!me) return big(t("ph_wait", { a: esc(seat.name) }), t(S.phase === "lobby" ? "ph_wait2" : "ph_late"));
     if (S.phase === "lobby") {
-      big(t("ph_wait", { a: esc(me.name) }), cap ? t("ph_cap") : t("ph_wait2"), cap ? `<button class="btn gold big" ${S.players.length < (S.min ?? 2) ? "disabled" : ""}>${S.players.length < (S.min ?? 2) ? t(S.app === "carnage" ? "c_need" : "need") : t("play")}</button>` : "");
+      big(t("ph_wait", { a: esc(me.name) }), cap ? t("ph_cap") : t("ph_wait2"), cap ? `<button class="btn gold big" ${S.players.length < (S.min ?? 2) ? "disabled" : ""}>${S.players.length < (S.min ?? 2) ? t("need", { n: S.min ?? 2 }) : t("play")}</button>` : "");
     } else if (hot) own[S.app](S, bar, big, fresh, hand);
     else if (S.phase === "podium") {
       const place = 1 + S.players.filter((p) => p.gold > me.gold).length;

@@ -4,7 +4,7 @@ const { sfx } = snd, TIME = { fast: 12, this: 14, emoji: 16, who: 18, number: 22
 
 export function runBrain(app, room) {
   const K = createKit(app, room, {
-    app: "brain", min: 3, how: ["bh1", "bh2", "bh3", "bh4"], others: [], option: { key: "rounds", label: "b_rounds", values: [5, 10, 15, 20] },
+    app: "brain", min: 3, how: ["bh1", "bh2", "bh3", "bh4"], option: { key: "rounds", label: "b_rounds", values: [5, 10, 15, 20] },
     fresh: { rounds: 10, plan: [], teams: [], known: [], hot: [], sync: [0, 0], at: "new", kind: "same", star: null, stars: [], q: null, ans: {}, merges: [], pairs: {}, seen: [] }, player: { pts: 0, delta: 0, boost: true, run: 0 },
     fast: () => K.G.phase === "judge", frame, state, act, begin,
   });
@@ -102,7 +102,7 @@ export function runBrain(app, room) {
     }
   });
   function podium() {
-    G.phase = "podium"; G.at = "new"; K.changed(); snd.playMusic(false); sfx("win"); say(""); ui.isl.textContent = ""; ui.ask.textContent = ""; ui.thinks.innerHTML = ""; ui.heads.innerHTML = "";
+    G.phase = "podium"; G.at = "new"; K.crown(G.players.filter((p) => p.pts === Math.max(...G.players.map((q) => q.pts))).map((p) => p.id)); K.changed(); snd.playMusic(false); sfx("win"); say(""); ui.isl.textContent = ""; ui.ask.textContent = ""; ui.thinks.innerHTML = ""; ui.heads.innerHTML = "";
     const pl = (p) => 1 + G.players.filter((q) => q.pts > p.pts).length, r = [...G.players].sort((a, b) => b.pts - a.pts), top = r.filter((p) => p.pts === r[0].pts), tw = twins(G.pairs), ok = tw?.ids.every(P), pct = G.sync?.[1] ? Math.round((100 * G.sync[0]) / G.sync[1]) : null;
     const mine = (p) => Object.entries(G.pairs).reduce((s, [k, n]) => s + (k.split("|").includes(p.id) ? n : 0), 0), low = Math.min(...G.players.map(mine)), odd = G.players.filter((p) => mine(p) === low);
     K.show(`<h2>${t(top.length > 1 ? "b_tie" : "b_win", { a: K.names(top.map((p) => p.id)) })}</h2>${ok ? `<p class="twins">🧠 ${t("b_twins", { a: K.names(tw.ids), n: tw.n })}</p>` : ""}${pct !== null ? `<p class="twins">💞 ${t("b_sync", { n: pct })}${odd.length === 1 ? ` &nbsp; 👽 ${t("b_weird", { a: nm(odd[0].id) })}` : ""}</p>` : ""}<div class="pod">${[r[1], r[0], r[2]].map((p, i) => p ? `<div class="step s${[2, 1, 3][i]}" style="--c:${COLORS[p.col]}"><div class="face">${esc(p.av)}</div><div><em>${pl(p)}</em><b>${esc(p.name)}</b><span>${t("wins", { n: p.pts })}</span></div></div>` : "").join("")}</div>

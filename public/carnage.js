@@ -4,7 +4,7 @@ const { sfx } = snd, SECS = { deal: 45, night: 25, clue: 45, vote: 40, guess: 45
 
 export function runCarnage(app, room) {
   const K = createKit(app, room, {
-    app: "carnage", min: 4, need: "c_need", how: ["ch1", "ch2", "ch3", "ch4"], others: ["pirates", "potato"], option: { key: "talk", label: "c_talk", values: [30, 60, 90] },
+    app: "carnage", min: 4, how: ["ch1", "ch2", "ch3", "ch4"], option: { key: "talk", label: "c_talk", values: [30, 60, 90] },
     fresh: { talk: 60, at: "deal", step: 0, roles: {}, dead: {}, clues: {}, used: [], seen: [], ans: {}, who: [] }, player: { pts: 0 },
     frame, state, act, begin,
   });
@@ -112,7 +112,7 @@ export function runCarnage(app, room) {
   });
   function finish(w) { G.winner = w; const id = role("imp"); G.players.forEach((p) => { if (w === "imp" ? p.id === id : p.id !== id) p.pts += w === "imp" ? 3 : 1; }); podium(); }
   function podium() {
-    G.phase = "podium"; G.step++; G.who = []; G.ans = {}; K.changed(); snd.playMusic(false); sfx(G.winner === "imp" ? "curse" : "win"); night(G.winner === "imp"); say(""); ui.isl.textContent = "";
+    G.phase = "podium"; K.crown(G.players.filter((p) => (G.roles[p.id] === "imp") === (G.winner === "imp")).map((p) => p.id)); G.step++; G.who = []; G.ans = {}; K.changed(); snd.playMusic(false); sfx(G.winner === "imp" ? "curse" : "win"); night(G.winner === "imp"); say(""); ui.isl.textContent = "";
     const imp = role("imp"), r = [...G.players].sort((a, b) => b.pts - a.pts);
     K.show(`<div class="verdict ${G.winner}"><div class="pane" style="--c:${COLORS[P(imp)?.col] ?? "#fff"}"><span>${esc(P(imp)?.av ?? "?")}</span></div><h2>${t(G.winner === "imp" ? "c_impwin" : "c_towin")}</h2><p>${P(imp) ? t("c_was", { a: nm(imp) }) : ""}</p><p>${t("c_word", { a: `<b>${esc(word())}</b>` })}</p><div class="tab">${r.map((p) => `<span style="--c:${COLORS[p.col]}">${esc(p.av)} ${esc(p.name)} <b>${p.pts}</b></span>`).join("")}</div>
       <div class="lob-b"><button class="btn gold" data-again>${t("play")}</button><button class="btn" data-lob>${t("newcrew")}</button></div></div>`, "podium");

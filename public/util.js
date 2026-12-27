@@ -1,5 +1,5 @@
 export const COLORS = ["#ff5a4d", "#ffc52e", "#35c78a", "#4aa8ff", "#c58bff", "#ff8fc4", "#ff9636", "#d9f05a"];
-export const AVATARS = ["🦜", "🐙", "🦀", "🐵", "💀", "🦈", "🐢", "🐳", "🦑", "🐸", "🦊", "👑"];
+export const AVATARS = ["🦜", "🐙", "🦀", "🐵", "💀", "🦈", "🐢", "🐳", "🦑", "🐸", "🦊", "🐼"];
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const $ = (q, el = document) => el.querySelector(q);

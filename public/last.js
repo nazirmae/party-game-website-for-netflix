@@ -4,7 +4,7 @@ const { sfx } = snd, MAXR = 30, GRACE = 5000, HURRY = 8000;
 
 export function runLast(app, room) {
   const K = createKit(app, room, {
-    app: "last", min: 2, how: ["xh1", "xh2", "xh3"], others: [], option: { key: "hearts", label: "x_hearts", values: [2, 3, 4] },
+    app: "last", min: 2, how: ["xh1", "xh2", "xh3"], option: { key: "hearts", label: "x_hearts", values: [2, 3, 4] },
     fresh: { hearts: 3, at: "new", kind: null, spec: {}, got: {}, bag: [], known: [], duel: false }, player: { hp: 0, wins: 0, back: false, out: 0 },
     fast: () => G.phase === "play" || G.phase === "intro", frame, state, act, begin,
   });
@@ -83,7 +83,7 @@ export function runLast(app, room) {
   }
   function podium(isNew) {
     if (isNew) { const rank = (p) => (p.hp ? 1000 + p.hp : p.out), l = G.players; l.forEach((p) => (p.place = 1 + l.filter((q) => rank(q) > rank(p)).length)); }
-    G.phase = "podium"; G.at = "new"; frame(); towers(); K.changed(); snd.playMusic(false); sfx("win");
+    G.phase = "podium"; G.at = "new"; K.crown(G.players.filter((p) => p.place === 1).map((p) => p.id)); frame(); towers(); K.changed(); snd.playMusic(false); sfx("win");
     const r = [...G.players].sort((a, b) => a.place - b.place), top = r.filter((p) => p.place === 1), m = Math.max(...r.map((p) => p.wins)), stars = r.filter((p) => p.wins === m);
     K.show(`<h2>${t(top.length > 1 ? "x_wins" : "x_win", { a: K.names(top.map((p) => p.id)) })}</h2>${m ? `<p class="twins">⚡ ${t("x_most", { a: K.names(stars.map((p) => p.id)), n: m })}</p>` : ""}<div class="pod">${[r[1], r[0], r[2]].filter(Boolean).map((p) => `<div class="step s${p === r[0] ? 1 : p === r[1] ? 2 : 3}" style="--c:${COLORS[p.col]}">${critter(COLORS[p.col], p.col)}<div><em>${p.place}</em><b>${esc(p.name)}</b><span>⚡ ${p.wins}</span></div></div>`).join("")}</div>
       ${r.length > 3 ? `<p class="rest">${r.slice(3).map((p) => `${p.place}. ${esc(p.name)}`).join(" &nbsp; ")}</p>` : ""}<div class="lob-b"><button class="btn gold" data-again>${t("play")}</button><button class="btn" data-lob>${t("newcrew")}</button></div>`, "podium");

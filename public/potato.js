@@ -5,7 +5,7 @@ const { sfx } = snd;
 
 export function runPotato(app, room) {
   const K = createKit(app, room, {
-    app: "potato", min: 2, how: ["hp1", "hp2", "hp3", "hp4"], others: ["pirates", "carnage"], option: { key: "lives", label: "lives", values: [1, 2, 3] },
+    app: "potato", min: 2, how: ["hp1", "hp2", "hp3", "hp4"], option: { key: "lives", label: "lives", values: [1, 2, 3] },
     fresh: { lives: 2, twist: "plain", bombs: [], used: [], prompt: null, last: null, deny: {}, seen: [] }, player: { lives: 3, out: 0 },
     fast: () => K.G.phase === "play", frame, state, act, begin,
   });
@@ -106,7 +106,7 @@ export function runPotato(app, room) {
     say(t(p.lives ? "hp_boom" : "hp_out", { a: nm(p.id) })); await wait(2300); app.classList.remove("quake"); s.classList.remove("boom"); $(".bang", s)?.remove(); if (!p.lives) s.classList.add("dead"); await wait(200);
   }
   function podium() {
-    G.phase = "podium"; G.bombs = []; K.changed(); snd.playMusic(false); sfx("win"); const pl = places(G.players), r = [...G.players].sort((a, b) => pl[a.id] - pl[b.id]);
+    const pl = places(G.players), r = [...G.players].sort((a, b) => pl[a.id] - pl[b.id]); G.phase = "podium"; G.bombs = []; K.crown([r[0].id]); K.changed(); snd.playMusic(false); sfx("win");
     say(""); ui.isl.textContent = ""; ui.fx.innerHTML = "";
     K.show(`<h2>${t("hp_win", { a: nm(r[0].id) })}</h2><div class="pod">${[r[1], r[0], r[2]].map((p, i) => p ? `<div class="step s${[2, 1, 3][i]}" style="--c:${COLORS[p.col]}"><div class="face">${esc(p.av)}</div><div><em>${pl[p.id]}</em><b>${esc(p.name)}</b></div></div>` : "").join("")}</div>
       ${r.length > 3 ? `<p class="rest">${r.slice(3).map((p) => `${pl[p.id]}. ${esc(p.av)} ${esc(p.name)}`).join(" &nbsp; ")}</p>` : ""}<div class="lob-b"><button class="btn gold" data-again>${t("play")}</button><button class="btn" data-lob>${t("newcrew")}</button></div>`, "podium");

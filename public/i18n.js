@@ -86,7 +86,7 @@ es: {
   ph_look: "Mira la pantalla grande", you: "Tú", place: "Lugar {n}", gold: "de oro",
   no_room: "No hay sala con ese código. Revisa la pantalla grande.", full: "El barco está lleno. Máximo 8 piratas.", no_name: "Escribe un nombre primero.", net: "No llego al barco. Reintentando…",
   gone: "Saliste de esta sala. ¿Entras otra vez?", lost: "La pantalla grande no responde. ¿Sigue abierta?", resume: "Continuar sala {a}", end: "Terminar", sound: "Sonido", music: "Música", full_s: "Pantalla completa",
-  brand: "Noche de Fiesta", brand_d: "Una pantalla grande. Los celulares son los controles. Elijan un juego.", play: "Jugar", pirates: "Greedy Pirates", pirates_d: "Miente, roba y quédate con el oro.", potato: "Papa Caliente", potato_d: "Contesta rápido y avienta la bomba.",
+  brand: "Noche de Fiesta", brand_d: "Una pantalla grande. Los celulares son los controles. Elijan un juego.", play: "Jugar", pirates: "Piratas Codiciosos", pirates_d: "Miente, roba y quédate con el oro.", potato: "Papa Caliente", potato_d: "Contesta rápido y avienta la bomba.",
   switch: "Cambiar a {a}", hp1: "La bomba está en el celular de alguien.", hp2: "Escribe una respuesta y toca a quién se la avientas.", hp3: "Sin repetir. Los demás pueden anular tonterías.", hp4: "Si te explota, pierdes una vida.",
   lives: "Vidas", plain: "Papa Caliente", plain_d: "Contesta. Aviéntala. Que no te explote.", short: "Mecha corta", short_d: "Explota mucho antes.", no_s: "Sin la letra S", no_s_d: "Las respuestas no pueden llevar S.", double_b: "Doble bomba", double_b_d: "Dos bombas a la vez.",
   round: "Ronda {a}", hp_has: "¡{a} tiene la bomba!", hp_two: "¡Hay dos bombas!", hp_boom: "¡Le explotó a {a}!", hp_out: "¡{a} queda fuera!", hp_back: "¡No vale! Regresa a {a}.", hp_dup: "{a}: ¡ya la dijeron!", hp_letter: "{a}: ¡eso lleva S!", hp_short: "{a}: ¡eso no es una palabra!",
@@ -124,11 +124,12 @@ es: {
   h_tell: "Diles a los demás", h_first: "primero", h_then: "después", h_more: "{a} más {n}", h_fewer: "{a} menos {n}", h_y_order: "👇 Toca el tuyo cuando le toque", h_y_memory: "👇 Toca el tuyo cuando le toque", h_y_wires: "✂️ ¡Tú cortas! Pregunta cuál va primero", h_y_code: "🔢 ¡Tú tienes el teclado! Pide los números", h_y_dials: "👇 Gira la tuya. Pregunta qué símbolo va", h_y_scale: "👇 Toca para poner o quitar", h_y_common: "👇 Elige el dibujo que todos tienen", h_y_maze: "👇 Tú mueves al mapache. Pregunta por dónde", h_y_map: "🗺️ Solo tú ves las alarmas. ¡Guíalos!", h_y_map2: "🗺️ Tú ves algunas alarmas. ¡Guíalos!", h_y_tell: "Tu trabajo: decir lo que ves", h_replay: "Verlo otra vez", h_watch: "¡Mira la pantalla grande!", h_try: "Probar", h_on: "Puesto", h_off: "Toca", h_picked: "Elegiste: {a}", h_solved: "¡Resuelto!",
   h_freeze: "🤫 ¡Un guardia! ¡Nadie toque su celular!", h_hide: "🔦 ¡Escóndanse! ¡Todos toquen su celular!", h_safe: "¡No los vieron!", h_seen: "¡Vieron a {a}! Se hicieron pasar por plantas.", h_win: "¡Escaparon!", h_nextmap: "Sigue: {a}", h_again: "El mismo otra vez", h_fz2: "¡NO TOQUES!", h_duckb: "¡TOCA PARA ESCONDERTE!", h_hidden: "¡Escondido!",
 }};
-// The single-game sites have no pirates in them.
-if (SOLO) {
-  Object.assign(T.en, { brand: T.en[SOLO], name: "Your name", go: "Join", need: `You need at least ${SOLO === "heist" ? 2 : 3} players`, waiting: "Waiting for players…", kick: "Tap a player to remove them", full: "That room is full. 8 players max.", net: "Can't reach the room. Trying again…", ph_wait: "You're in, {a}", ph_late: "They're mid-game. You'll join the next one." });
-  Object.assign(T.es, { brand: T.es[SOLO], name: "Tu nombre", go: "Entrar", need: `Se necesitan al menos ${SOLO === "heist" ? 2 : 3} jugadores`, waiting: "Esperando jugadores…", kick: "Toca a un jugador para sacarlo", full: "La sala está llena. Máximo 8 jugadores.", net: "No llego a la sala. Reintentando…", ph_wait: "Ya entraste, {a}", ph_late: "Ya empezaron. Entras en la próxima." });
-}
+// Words every game shares. The pirate ones above only fit the pirates.
+Object.assign(T.en, { name: "Your name", go: "Join", need: "You need at least {n} players", waiting: "Waiting for players…", kick: "Tap a player to remove them", full: "That room is full. 8 players max.", net: "Can't reach the room. Trying again…", ph_wait: "You're in, {a}", ph_late: "They're mid-game. You'll join the next one.",
+  swap: "Change game", swap_h: "What's next?", swap_d: "Nobody has to join again.", tonight: "Tonight:", this_one: "You're here now", players: "{a} to 8 players", missing: "Needs {n} more" });
+Object.assign(T.es, { name: "Tu nombre", go: "Entrar", need: "Se necesitan al menos {n} jugadores", waiting: "Esperando jugadores…", kick: "Toca a un jugador para sacarlo", full: "La sala está llena. Máximo 8 jugadores.", net: "No llego a la sala. Reintentando…", ph_wait: "Ya entraste, {a}", ph_late: "Ya empezaron. Entras en la próxima.",
+  swap: "Cambiar juego", swap_h: "¿Qué sigue?", swap_d: "Nadie tiene que volver a entrar.", tonight: "Esta noche:", this_one: "Están en este", players: "{a} a 8 jugadores", missing: "Faltan {n}" });
+if (SOLO) for (const l of ["en", "es"]) T[l].brand = T[l][SOLO];
 let lang = "en";
 try { lang = localStorage.gpLang || (navigator.language.startsWith("es") ? "es" : "en"); } catch {}
 document.documentElement.lang = lang;

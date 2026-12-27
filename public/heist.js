@@ -5,7 +5,7 @@ const { sfx } = snd, SHOW = 1100;
 export function runHeist(app, room) {
   const best = () => saved.get("hcStars2") ?? {};
   const K = createKit(app, room, {
-    app: "heist", min: 2, noBots: true, how: ["hh1", "hh2", "hh3"], others: [], option: { key: "map", label: "", values: [1, 2, 3, 4, 5], show: (n) => `${MAPS[n - 1].icon} ${t("m_" + MAPS[n - 1].id)}${best()[n] ? ` <i class="st">${"★".repeat(best()[n])}</i>` : ""}` },
+    app: "heist", min: 2, noBots: true, how: ["hh1", "hh2", "hh3"], option: { key: "map", label: "", values: [1, 2, 3, 4, 5], show: (n) => `${MAPS[n - 1].icon} ${t("m_" + MAPS[n - 1].id)}${best()[n] ? ` <i class="st">${"★".repeat(best()[n])}</i>` : ""}` },
     fresh: { map: 1, was: 1, at: "map", lock: 0, step: 0, puz: null, sid: 0, nth: 0, got: {}, lastN: {}, order: [], loot: 0, oops: 0, cops: 0, left: 0, stars: 0, won: false }, player: {},
     fast: () => K.G.phase === "play", frame, state, act, begin, picked: () => { G.was = G.map; world(); },
   });
@@ -108,7 +108,7 @@ export function runHeist(app, room) {
   });
   function podium(isNew) {
     if (isNew && G.cops >= POLICE) { G.won = false; G.stars = 0; G.map = G.was; } else if (isNew) { G.won = true; G.stars = Math.max(1, stars(G.oops, steps()) - G.cops); const b = best(); b[G.was] = Math.max(b[G.was] ?? 0, G.stars); saved.set("hcStars2", b); G.map = (G.was % MAPS.length) + 1; }
-    G.phase = "podium"; G.puz = null; ev = null; frame(); ui.place.innerHTML = place("roof"); gang(); ui.gang.hidden = true; K.changed(); snd.playMusic(false); sfx(G.won ? "win" : "crash");
+    G.phase = "podium"; if (G.won) K.crown(G.players.map((p) => p.id)); G.puz = null; ev = null; frame(); ui.place.innerHTML = place("roof"); gang(); ui.gang.hidden = true; K.changed(); snd.playMusic(false); sfx(G.won ? "win" : "crash");
     if (!G.won) { K.show(`<div class="verdict haul"><div class="rac sad4">${trio()}</div><h2>🚓 ${t("h_busted")}</h2><p class="big3">${t("h_busted2")}</p><p class="sum">${money(G.loot)}</p><div class="lob-b"><button class="btn gold" data-next>${t("h_retry")}</button><button class="btn" data-lob>${t("newcrew")}</button></div></div>`, "podium"); $("[data-next]").onclick = () => K.start(); $("[data-lob]").onclick = K.toLobby; return; }
     K.show(`<div class="verdict haul won"><div class="rac">${trio()}</div><h2>${t("h_win")}</h2><p class="stars3">${[1, 2, 3].map((n) => `<i class="${n <= G.stars ? "on" : ""}">★</i>`).join("")}</p><p class="sum">${money(G.loot)}</p><p>${M().prize} ${t(`m_${M().id}_p`)}</p>
       <div class="lob-b"><button class="btn gold" data-next>${t("h_nextmap", { a: `${MAPS[G.map - 1].icon} ${t("m_" + MAPS[G.map - 1].id)}` })}</button><button class="btn" data-again>${t("h_again")}</button><button class="btn" data-lob>${t("newcrew")}</button></div></div>`, "podium");

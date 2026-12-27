@@ -1,6 +1,6 @@
 // Shared big-screen plumbing: talking to the room server, the crew, the lobby and the corner tools.
 import { t, list, getLang, setLang } from "./i18n.js"; import { $, $$, api, saved, esc, sleep, stayAwake, COLORS, AVATARS } from "./util.js";
-import qrcode from "./qrcode.js"; import * as snd from "./sound.js"; import { home, launch } from "./main.js";
+import qrcode from "./qrcode.js"; import * as snd from "./sound.js"; import { home, launch } from "./main.js"; import { crown, crowns, swapButton, openPicker, luggage } from "./games.js";
 const BOTS = ["Barnaby", "Marina", "Salty", "Coco", "Pepe", "Pearl", "Rusty"];
 
 export function createKit(app, room, cfg) {
@@ -62,22 +62,24 @@ export function createKit(app, room, cfg) {
       else { snd.toggle(k); label(); snd.playMusic(true); }
     }));
   };
-  K.show = (html, cls = "") => { const o = $(".overlay", app); o.hidden = !html; o.className = "overlay " + cls; o.innerHTML = html; };
+  K.show = (html, cls = "") => { const o = $(".overlay", app); o.hidden = !html; o.className = "overlay " + cls; o.innerHTML = html; if (cls === "podium") $(".lob-b", o)?.insertAdjacentHTML("beforeend", swapButton()); const s = $("[data-swap]", o); if (s) s.onclick = K.swap; };
+  // The old game must have said its last word before the new one speaks, or phones could flash back.
+  K.swap = () => { snd.unlock(); openPicker(app, G, cfg.app, async (to) => { K.over = true; K.run++; snd.playMusic(false); while (busy) await sleep(40); launch(to, luggage(room, G)); }); };
+  K.crown = (ids) => crown(G, ids);
   K.lobby = () => {
     const q = qrcode(0, "M"); q.addData(`${location.origin}/?room=${room.code}`); q.make();
     const n = q.getModuleCount(), few = G.players.length < cfg.min; let d = ""; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     K.show(`<div class="lob-l"><h1>${t(cfg.app)}</h1><ol>${cfg.how.map((h) => `<li>${t(h)}</li>`).join("")}</ol>
-      <div class="crew">${G.players.length ? G.players.map((p) => `<button data-kick="${esc(p.id)}" style="--c:${COLORS[p.col]}" title="${t("kick")}"><span>${esc(p.av)}</span>${esc(p.name)}</button>`).join("") : `<p>${t("waiting")}</p>`}</div>
-      <div class="lob-b"><button class="btn gold" data-start ${few ? "disabled" : ""}>${few ? t(cfg.need ?? "need") : t("play")}</button>${cfg.noBots ? "" : `<button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button>`}</div></div>
+      <div class="crew">${G.players.length ? G.players.map((p) => `<button data-kick="${esc(p.id)}" style="--c:${COLORS[p.col]}" title="${t("kick")}"><span>${esc(p.av)}</span>${crowns(G, p.id)}${esc(p.name)}</button>`).join("") : `<p>${t("waiting")}</p>`}</div>
+      <div class="lob-b"><button class="btn gold" data-start ${few ? "disabled" : ""}>${few ? t("need", { n: cfg.min }) : t("play")}</button>${cfg.noBots ? "" : `<button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button>`}${swapButton()}</div></div>
       <div class="lob-r"><svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="${t("scan")}"><path d="${d}"/></svg><p>${t("scan")}<br>${t("or")} <b>${esc(location.host)}</b></p><div class="code">${esc(room.code)}</div>
-      <div class="opts">${t(cfg.option.label) ? `<span>${t(cfg.option.label)}</span>` : ""}${cfg.option.values.map((r) => `<button data-r="${r}" aria-pressed="${G[cfg.option.key] === r}">${cfg.option.show?.(r) ?? r}</button>`).join("")}<button data-lang>${t("lang")}</button></div>${cfg.others.map((o) => `<button class="link" data-switch="${o}">${t("switch", { a: t(o) })}</button>`).join("")}</div>`, "lobby");
+      <div class="opts">${t(cfg.option.label) ? `<span>${t(cfg.option.label)}</span>` : ""}${cfg.option.values.map((r) => `<button data-r="${r}" aria-pressed="${G[cfg.option.key] === r}">${cfg.option.show?.(r) ?? r}</button>`).join("")}<button data-lang>${t("lang")}</button></div></div>`, "lobby");
     $("[data-start]").onclick = () => { snd.unlock(); K.start(); };
     if (!cfg.noBots) $("[data-bot]").onclick = () => { snd.unlock(); const used = G.players.map((p) => p.name);
       add({ id: "bot" + Math.random().toString(36).slice(2, 9).padEnd(7, "0"), bot: true, name: BOTS.find((b) => !used.includes(b)), av: AVATARS.find((a) => !G.players.some((p) => p.av === a)) }); snd.sfx("join"); K.lobby(); K.changed(); };
     $$("[data-kick]").forEach((b) => (b.onclick = () => { const p = K.P(b.dataset.kick); if (!p.bot) { kick.push(p.slot); G.gone.push(p.id); } G.players = G.players.filter((x) => x !== p); K.lobby(); K.changed(); }));
     $$("[data-r]").forEach((b) => (b.onclick = () => { G[cfg.option.key] = +b.dataset.r; cfg.picked?.(); K.lobby(); K.changed(); }));
     $("[data-lang]").onclick = () => { setLang(getLang() === "en" ? "es" : "en"); cfg.frame(); K.lobby(); K.changed(); };
-    $$("[data-switch]").forEach((b) => (b.onclick = () => { snd.unlock(); K.over = true; launch(b.dataset.switch, { ...room, game: null, seed: { game: G.game + 1, gone: G.gone } }); }));
   };
   K.toLobby = () => { K.run++; if (G.phase !== "lobby") G.game++; G.phase = "lobby"; G.round = 0; snd.playMusic(false); cfg.frame(); K.lobby(); K.changed(); };
   K.start = () => {
