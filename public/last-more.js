@@ -1,9 +1,13 @@
 // Twenty more challenges for the phone. Each gets the same toolbox and calls finish(score) once.
 import { t, getLang } from "./i18n.js"; import { $, $$, sleep } from "./util.js"; import { sfx } from "./sound.js"; import { shuffle } from "./rules.js"; import { pack, HANDS, MAXJUMP } from "./last-rules.js";
-export function more({ box, q, live, now, ms, finish, wrong, good, dots, down, buzz, slip, late }) {
+export function helpers({ box, live, now, ms, finish, slip }) {
   const loop = (f) => { let was = now(); const go = () => { if (!live()) return; const n = now(), d = Math.min(60, n - was); was = n; if (f(d) !== false) requestAnimationFrame(go); }; requestAnimationFrame(go); };
   const field = (h = "", cls = "") => { box.innerHTML = `<div class="lm-top"></div><div class="lm-f ${cls}">${h}</div>`; return $(".lm-f", box); }, top = (h) => ($(".lm-top", box).innerHTML = h);
   const at = (f, e) => { const r = f.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }, done = () => finish(ms() + slip());
+  return { loop, field, top, at, done };
+}
+export function more(tools) {
+  const { box, q, live, now, ms, finish, wrong, good, dots, down, buzz, slip, late } = tools, { loop, field, top, at, done } = helpers(tools);
   // A row of questions, one after another. A wrong answer costs a second.
   const quiz = (list, draw, right) => { let i = 0; const go = () => { box.innerHTML = `${dots(i, list.length)}${draw(list[i])}`; $$("[data-a]", box).forEach((b) => down(b, () => { if (!live()) return; if (!right(list[i], +b.dataset.a)) return wrong(b); good(); if (++i === list.length) done(); else go(); })); }; go(); };
   const opts = (o, cls = "") => `<div class="lm-o ${cls}">${o.map((x, k) => `<button data-a="${k}">${x}</button>`).join("")}</div>`;
@@ -18,7 +22,7 @@ export function more({ box, q, live, now, ms, finish, wrong, good, dots, down, b
       $$("button", box).forEach((b) => down(b, async () => { if (!live() || busy || b.classList.contains("open3")) return; b.textContent = b.dataset.v; b.classList.add("open3"); good(); if (!first) { first = b; return; } const a = first; first = null; if (a.dataset.v === b.dataset.v) { a.classList.add("got3"); b.classList.add("got3"); if (!--left) done(); return; } busy = true; await sleep(650); for (const x of [a, b]) { x.textContent = "❔"; x.classList.remove("open3"); } busy = false; }));
     },
     math() { quiz(q.qs, (x) => `<div class="lm-big">${x.q}</div>${opts(x.o, "two3")}`, (x, a) => a === x.i); },
-    rps() { quiz(q.qs, ([h, win]) => `<div class="lm-tag ${win ? "win3" : "lose3"}">${t(win ? "x_beat" : "x_loseto")}</div><div class="lm-pic" data-h="${h}">${HANDS[h]}</div>${opts(HANDS, "three3")}`, ([h, win], a) => a === (h + (win ? 1 : 2)) % 3); },
+    rps() { quiz(q.qs, ([h, win]) => `<div class="lm-tag ${win ? "win3" : "lose3"}">${t(win ? "x_beatit" : "x_loseto")}</div><div class="lm-pic" data-h="${h}">${HANDS[h]}</div>${opts(HANDS, "three3")}`, ([h, win], a) => a === (h + (win ? 1 : 2)) % 3); },
     more() { quiz(q.qs, (x) => `<div class="lm-piles">${x.map((n, k) => { const s = shuffle(Array.from({ length: 35 }, (_, i) => i)).slice(0, n); return `<button data-a="${k}">${Array.from({ length: 35 }, (_, i) => `<i class="${s.includes(i) ? "on" : ""}"></i>`).join("")}</button>`; }).join("")}</div>`, (x, a) => x[a] > x[1 - a]); },
     both() { quiz(q.qs, ([a, b]) => { const same = a.find((x) => b.includes(x)); return `<div class="lm-cards">${[a, b].map((c) => `<div>${c.map((x) => `<button data-a="${x === same ? 1 : 0}">${x}</button>`).join("")}</div>`).join("")}</div>`; }, (_, a) => a === 1); },
     async missing() {

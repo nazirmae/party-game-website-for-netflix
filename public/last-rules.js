@@ -1,9 +1,11 @@
 // Pure rules for Last One Standing: no screen, no network.
-import { shuffle } from "./rules.js";
+import { shuffle } from "./rules.js"; import { SET } from "./last-set.js";
 // What each challenge is about, so two of the same sort never come one after the other.
 export const GROUP = { tap: "hand", stop: "time", green: "time", find: "eyes", order: "eyes", color: "brain", flip: "brain", balloon: "time", simon: "memory", count: "tv", mole: "hand", pairs: "memory", math: "brain", catch: "hand", cups: "eyes", jump: "arcade", stack: "arcade", rps: "brain", more: "eyes", swipe: "brain", aim: "time", bubble: "hand", follow: "hand", missing: "memory", both: "eyes", spell: "brain", wash: "hand", brake: "arcade", eye: "time", parade: "tv" };
+for (const [k, s] of Object.entries(SET)) GROUP[k] = s.g;
 export const KINDS = Object.keys(GROUP), HANDS = ["✊", "✋", "✌️"], MAXJUMP = 20000;
 export const LIMIT = { tap: 6000, stop: 16000, green: 14000, find: 25000, order: 25000, color: 25000, flip: 25000, balloon: 12000, simon: 25000, count: 14000, mole: 24000, pairs: 45000, math: 30000, catch: 20000, cups: 40000, jump: 22500, stack: 30000, rps: 25000, more: 25000, swipe: 25000, aim: 20000, bubble: 25000, follow: 13000, missing: 40000, both: 35000, spell: 40000, wash: 25000, brake: 15000, eye: 25000, parade: 18000 };
+for (const [k, s] of Object.entries(SET)) LIMIT[k] = s.lim;
 export const LOOK = 4500, WRONG = 1000, INKS = ["#ff4b3e", "#2f8bff", "#23c06a", "#ffc52e"];
 const TWINS = ["😀😎", "🐱🦁", "🍎🍅", "🐶🐻", "🌞🌝", "🍋🍌", "🐸🐢", "⚽🏀", "🙈🙉", "🍩🍪", "🐟🐠", "🌮🍕"].map((x) => [...x]), SEA = ["🐟", "🦀", "🐙", "🐢", "🐳", "🦑"];
 const ZOO = [..."🐶🐱🐭🐰🦊🐻🐼🐸🐵🐔🦁🐮🐷🐙🦀🦋"];
@@ -13,6 +15,7 @@ const int = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = (l, rnd) 
 const run = (n, size, rnd) => { const out = []; while (out.length < n) { const x = int(rnd, 0, size - 1); if (x !== out.at(-1)) out.push(x); } return out; };
 // Everything one challenge needs. Everybody gets exactly the same one. hard goes 0, 1, 2 as the game goes on.
 export function make(kind, hard = 0, rnd = Math.random) {
+  if (SET[kind]) return SET[kind].make(hard, rnd);
   if (kind === "stop") return { target: int(rnd, 4, 6 + hard) * 1000 };
   if (kind === "green") return { waits: Array.from({ length: 1 + int(rnd, 0, 1 + Math.min(1, hard)) }, () => int(rnd, 1100, 2600)) };
   if (kind === "find") { const tw = shuffle(TWINS, rnd); return { boards: [4, 5, 5 + Math.min(1, hard)].map((n, i) => { const [a, b] = shuffle(tw[i], rnd); return { n, a, b, at: int(rnd, 0, n * n - 1) }; }) }; }
@@ -51,6 +54,7 @@ export const pack = (main, ms) => main * 100000 + Math.min(99999, Math.max(0, Ma
 const open = (n) => [Math.floor(n / 100000), n % 100000];
 // Challenges where a bigger number is simply better, and how the big screen writes it.
 export const SCORE = { tap: (n) => n, balloon: (n) => Math.round(n / 10) + "%", mole: (n) => n + " 🐹", catch: (n) => n + " 🍌", jump: (n) => (n >= MAXJUMP ? "🏁" : (n / 1000).toFixed(1) + " s"), stack: (n) => Math.floor(n / 1000) + " 🧱", aim: (n) => n + "/300", follow: (n) => (n / 10).toFixed(0) + "%", brake: (n) => ((1000 - n) / 10).toFixed(1) + " m", eye: (n) => (n === 300 ? "🎯" : "±" + (300 - n)) };
+for (const [k, s] of Object.entries(SET)) if (s.up) SCORE[k] = s.lb;
 export function value(kind, spec, r) {
   if (!r || !r.ok) return null;
   if (kind === "parade") { const [i, late] = open(r.n); return -pack(spec.opts[i] === spec.right ? 0 : 1, late); }
@@ -62,7 +66,8 @@ export function value(kind, spec, r) {
 }
 export const valid = (n) => Number.isInteger(n) && n >= 0 && n < 1e8;
 export function label(kind, spec, r) {
-  if (!r) return "💤"; if (!r.ok) return kind === "balloon" || kind === "brake" ? "💥" : "❌";
+  if (!r) return "💤"; if (!r.ok) return kind === "balloon" || kind === "brake" || SET[kind]?.boom ? "💥" : "❌";
+  if (SET[kind]?.lb) return SET[kind].lb(r.n, spec);
   if (kind in SCORE) return String(SCORE[kind](r.n)); if (kind === "cups") return open(r.n)[0] + "/" + spec.rounds.length; if (kind === "parade") return spec.opts[open(r.n)[0]] ?? "❌"; if (kind === "count") return String(open(r.n)[0]);
   if (kind === "simon") return open(r.n)[0] + "/" + spec.seq.length; return (r.n / 1000).toFixed(2) + " s";
 }
@@ -74,5 +79,5 @@ export function losers(alive, vals) {
   return out;
 }
 export function best(ids, vals) { const l = ids.filter((id) => vals[id] != null), m = Math.max(...l.map((id) => vals[id])); return l.filter((id) => vals[id] === m); }
-// Never the same challenge twice until all of them have been played.
+// Never the same challenge twice until all of them have been played, and never two of the same sort in a row.
 export function next(bag, last, rnd = Math.random) { const b = bag.length ? [...bag] : shuffle(KINDS, rnd); let i = b.findIndex((k) => GROUP[k] !== GROUP[last]); if (i < 0) i = Math.max(0, b.findIndex((k) => k !== last)); const [k] = b.splice(i, 1); return [k, b]; }

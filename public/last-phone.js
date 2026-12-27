@@ -1,22 +1,24 @@
 // The Last One Standing controller. Each phone times its own challenge, so a slow connection never costs anybody a heart.
-import { t } from "./i18n.js"; import { $, $$, esc, COLORS, sleep } from "./util.js"; import { sfx } from "./sound.js"; import { critter, heart } from "./last-art.js"; import { LIMIT, WRONG, INKS, pack } from "./last-rules.js"; import { more } from "./last-more.js";
+import { t } from "./i18n.js"; import { $, $$, esc, COLORS, sleep } from "./util.js"; import { sfx } from "./sound.js"; import { critter, heart } from "./last-art.js"; import { LIMIT, WRONG, INKS, pack } from "./last-rules.js"; import { more, helpers } from "./last-more.js"; import { lab } from "./last-lab.js"; import { SET } from "./last-set.js"; import { ICON } from "./last-text.js"; import { potatoPhone } from "./potato-phone.js";
 export function lastPhone(app, seat, act) {
-  let ran = "", shown = "", cur = null, S = null;
+  const spudly = potatoPhone(app, seat, act); let ran = "", shown = "", cur = null, S = null;
   const buzz = (x) => navigator.vibrate?.(x), down = (e, f) => (e.onpointerdown = (ev) => { ev.preventDefault(); f(ev); });
   async function play(bar, me) {
     const id = {}, kind = S.kind, q = S.spec, turn = S.turn; cur = id; let over = false, t0 = 0; const live = () => cur === id && !over, now = () => performance.now(), ms = () => Math.round(now() - t0);
-    app.innerHTML = `${bar}<div class="ls"><p class="ls-how">${t("x_" + kind + "_d", { n: kind === "stop" ? q.target / 1000 : q.e ?? "" })}</p><div class="ls-b"><div class="ls-3">3</div></div></div>`; const box = $(".ls-b", app);
+    app.innerHTML = `${bar}<div class="ls"><p class="ls-how">${t("x_" + kind + "_d", { n: kind === "stop" ? q.target / 1000 : q.goal >= 1000 ? q.goal / 1000 : q.e ?? "" })}</p><div class="ls-b"><div class="ls-3">3</div></div></div>`; const box = $(".ls-b", app);
     const finish = async (n, ok = true) => {
       if (!live()) return; over = true; buzz(ok ? 60 : [80, 60, 160]); sfx(ok ? "lock" : "nope"); box.classList.add("done2"); if (!ok) box.classList.add("fail2"); await sleep(ok ? 350 : 900); if (cur !== id) return;
-      box.innerHTML = `<div class="ls-3">${ok ? "✅" : kind === "balloon" || kind === "brake" ? "💥" : "❌"}</div><p class="ls-w">${t("ph_look")}</p>`;
+      box.innerHTML = `<div class="ls-3">${ok ? "✅" : kind === "balloon" || kind === "brake" || SET[kind]?.boom ? "💥" : "❌"}</div><p class="ls-w">${t("ph_look")}</p>`;
       while (cur === id && !(await act("score", "", { n: Math.max(0, Math.round(n)), k: ok ? 1 : 0 }))) await sleep(1000);
     };
     if (kind !== "count" && kind !== "parade") for (const n of [3, 2, 1]) { $(".ls-3", box).textContent = n; sfx("tick"); await sleep(550); if (!live()) return; }
     t0 = now(); let outOf = () => finish(0, false); setTimeout(() => { if (live() && kind !== "tap") outOf(); }, LIMIT[kind]);
     let slip = 0; const wrong = (b) => { slip += WRONG; sfx("nope"); buzz(150); b?.classList.remove("no2"); void b?.offsetWidth; b?.classList.add("no2"); const p = document.createElement("i"); p.className = "ls-pen"; p.textContent = "+1 s"; box.append(p); setTimeout(() => p.remove(), 700); }, good = () => { sfx("tap"); buzz(20); };
     const dots = (i, n) => `<div class="ls-d">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div>`;
+    const tools = { box, q, live, now, ms, finish, wrong, good, dots, down, buzz, slip: () => slip, late: (f) => (outOf = f) };
+    if (SET[kind]) { return lab(kind, tools, helpers(tools)); }
     ({
-      ...more({ box, q, live, now, ms, finish, wrong, good, dots, down, buzz, slip: () => slip, late: (f) => (outOf = f) }),
+      ...more(tools),
       tap() { let n = 0; box.innerHTML = `<button class="ls-big"><b>0</b><span>${t("x_go")}</span></button><div class="ls-bar"><i></i></div>`; $(".ls-bar i", box).style.animationDuration = LIMIT.tap + "ms"; const b = $(".ls-big", box); down(b, () => { if (!live()) return; n++; $("b", b).textContent = n; b.classList.toggle("odd2"); if (n % 5 === 0) sfx("tap"); }); setTimeout(() => finish(n, n > 0), LIMIT.tap); },
       stop() { box.innerHTML = `<button class="ls-big red2"><b>0.0</b><span>${t("x_stopb")}</span></button>`; const b = $(".ls-big", box), e = $("b", b), tick = () => { if (!live()) return; e.textContent = ms() < 2000 ? (ms() / 1000).toFixed(1) : "?"; requestAnimationFrame(tick); }; tick(); down(b, () => { if (!live() || ms() < 500) return; const v = ms(); finish(v); e.textContent = (v / 1000).toFixed(2); }); },
       async green() { box.innerHTML = `<button class="ls-big red2"><b>✋</b><span>${t("x_wait")}</span></button>`; const b = $(".ls-big", box); let on = 0; down(b, () => { if (!live()) return; if (!on) { $("span", b).textContent = t("x_early"); return finish(0, false); } const v = now() - on; $("span", b).textContent = (v / 1000).toFixed(2) + " s"; finish(v); });
@@ -25,7 +27,7 @@ export function lastPhone(app, seat, act) {
       order() { let want = 1; box.innerHTML = `<div class="ls-g nums" style="--n:3">${q.cells.map((c) => `<button data-n="${c}">${c}</button>`).join("")}</div>`; $$(".ls-g button", box).forEach((b) => down(b, () => { if (!live() || b.classList.contains("gone2")) return; if (+b.dataset.n !== want) return wrong(b); good(); b.classList.add("gone2"); if (++want > q.cells.length) finish(ms() + slip); })); },
       color() { let i = 0; box.innerHTML = `<div class="ls-top"></div><div class="ls-4">${INKS.map((c, k) => `<button data-c="${k}" style="background:${c}" aria-label="${t("x_c" + k)}"></button>`).join("")}</div>`; const go = () => ($(".ls-top", box).innerHTML = `${dots(i, q.qs.length)}<div class="ls-word" data-w="${q.qs[i][0]}" style="color:${INKS[q.qs[i][1]]}">${t("x_c" + q.qs[i][0])}</div>`); go(); $$("[data-c]", box).forEach((b) => down(b, () => { if (!live()) return; if (+b.dataset.c !== q.qs[i][0]) return wrong(b); good(); if (++i === q.qs.length) finish(ms() + slip); else go(); })); },
       flip() { let i = 0; const A = ["⬆️", "➡️", "⬇️", "⬅️"]; box.innerHTML = `<div class="ls-top"></div><div class="ls-x">${A.map((a, k) => `<button data-c="${k}" class="a${k}">${a}</button>`).join("")}</div>`; const go = () => ($(".ls-top", box).innerHTML = `${dots(i, q.qs.length)}<div class="ls-arrow" data-w="${q.qs[i]}">${A[q.qs[i]]}</div>`); go(); $$("[data-c]", box).forEach((b) => down(b, () => { if (!live()) return; if (+b.dataset.c !== (q.qs[i] + 2) % 4) return wrong(b); good(); if (++i === q.qs.length) finish(ms() + slip); else go(); })); },
-      balloon() { box.innerHTML = `<div class="ls-air"><svg viewBox="0 0 100 124"><path d="M50 4c28 0 44 20 44 44 0 26-22 46-44 54C28 94 6 74 6 48 6 24 22 4 50 4z" fill="#ff5a8a" stroke="#14213a" stroke-width="3"/><path d="M42 102h16l5 10H37z" fill="#ff5a8a" stroke="#14213a" stroke-width="3"/><path d="M24 40q3-18 18-22" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg><b>0%</b></div><button class="ls-hold">${t("x_hold")}</button>`; const b = $(".ls-hold", box), air = $("svg", box), txt = $(".ls-air b", box); let on = 0, size = 0;
+      balloon() { box.innerHTML = `<div class="ls-air"><svg viewBox="0 0 100 124"><path d="M50 4c28 0 44 20 44 44 0 26-22 46-44 54C28 94 6 74 6 48 6 24 22 4 50 4z" fill="#ff5a8a" stroke="#14213a" stroke-width="3"/><path d="M42 102h16l5 10H37z" fill="#ff5a8a" stroke="#14213a" stroke-width="3"/><path d="M24 40q3-18 18-22" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg><b>0%</b></div><button class="ls-hold">${t("x_blow")}</button>`; const b = $(".ls-hold", box), air = $("svg", box), txt = $(".ls-air b", box); let on = 0, size = 0;
         const grow = () => { if (!live() || !on) return; size = Math.min(1000, (now() - on) / 6); air.style.transform = `scale(${0.25 + size / 1330})`; txt.textContent = Math.round(size / 10) + "%"; if (size >= q.pop) { air.style.transform = "scale(1.4)"; air.style.opacity = 0; txt.textContent = "💥"; sfx("boom"); return finish(0, false); } requestAnimationFrame(grow); }, off = () => { if (on && live()) finish(Math.floor(size), size >= 10); };
         down(b, (e) => { if (on || !live()) return; try { b.setPointerCapture(e.pointerId); } catch {} on = now(); b.classList.add("held"); b.textContent = t("x_letgo"); grow(); }); b.onpointerup = b.onpointercancel = off; b.oncontextmenu = (e) => e.preventDefault(); },
       async simon() { box.innerHTML = `<div class="ls-say">👀 ${t("x_watch")}</div><div class="ls-4 big4">${INKS.map((c, k) => `<button data-c="${k}" style="background:${c}" aria-label="${t("x_c" + k)}"></button>`).join("")}</div>`; const bs = $$("[data-c]", box), flash = async (k, d) => { bs[k].classList.add("lit"); sfx("tap"); await sleep(d); bs[k].classList.remove("lit"); }; await sleep(500);
@@ -35,11 +37,13 @@ export function lastPhone(app, seat, act) {
   }
   return function draw(state, bar, big) {
     S = state; const me = S.players.find((p) => p.id === seat.id), cap = S.captain === seat.id, c = COLORS[me.col], hp = me.hp ? Array.from({ length: S.hearts }, (_, i) => heart(i < me.hp)).join("") : "🛟";
+    if (S.phase === "play" && S.pot) { shown = ""; return void spudly({ ...S, ...S.pot, players: S.players.map((p) => ({ ...p, lives: p.hp })) }, bar, big, true); }
+    app.classList.remove("hotnow");
     if (S.phase === "play") { if (ran === S.turn) return; ran = S.turn; shown = ""; if (S.done.includes(me.id)) { app.innerHTML = `${bar}<div class="ls"><div class="ls-b"><div class="ls-3">✅</div><p class="ls-w">${t("ph_look")}</p></div></div>`; return; } return void play(bar, me); }
     cur = null; const key = [S.phase, S.turn, S.lang, cap].join(); if (key === shown && $(".ph-wait", app)) return; shown = key;
     const card = (h, p, cls = "", extra = "") => { app.innerHTML = `${bar}<div class="ph-wait ${cls}"><div class="ls-me">${critter(c, me.col)}</div><h2>${h}</h2><p>${p}</p>${extra}</div>`; };
     if (S.phase === "podium") return card(me.place === 1 ? "👑" : t("place", { n: me.place }), `⚡ ${me.wins}`, me.place === 1 ? "" : "sad2", cap ? `<button class="btn gold big">${t("play")}</button>` : "");
     if (S.phase === "score") { if (me.lost) buzz([100, 60, 200]); return card(me.res, me.up ? t("x_pback") : me.lost ? t(me.hp ? "x_plost" : "x_pout") : me.top ? t("x_ptop") : t(me.hp ? "x_pok" : "x_pout"), me.lost ? "sad2" : "", `<div class="ls-hp">${hp}</div>`); }
-    card(t("x_" + S.kind), me.hp ? t("x_ready") : t("x_pout"), "", `<div class="ls-hp">${hp}</div>`);
+    card(`${ICON[S.kind] ?? ""} ${t("x_" + S.kind)}`, me.hp ? t("x_ready") : t("x_pout"), "", `<div class="ls-hp">${hp}</div>`);
   };
 }

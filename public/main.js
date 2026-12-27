@@ -1,12 +1,12 @@
 import { t, getLang, setLang } from "./i18n.js"; import { $, $$, api, saved, esc, AVATARS } from "./util.js";
-import { SOLO } from "./site.js"; import { SHELF, shelf, card, dress } from "./games.js"; import { runBrain } from "./brain.js"; import { runHeist } from "./heist.js"; import { runLast } from "./last.js"; import { runTale } from "./tale.js"; import { runFarsante } from "./farsante.js"; import { runHost } from "./host.js"; import { runPotato } from "./potato.js"; import { runCarnage } from "./carnage.js"; import { runPhone } from "./phone.js"; import * as snd from "./sound.js";
+import { SOLO } from "./site.js"; import { SHELF, shelf, card, dress } from "./games.js"; import { runBrain } from "./brain.js"; import { runHeist } from "./heist.js"; import { runLast } from "./last.js"; import { runTale } from "./tale.js"; import { runFarsante } from "./farsante.js"; import { runHost } from "./host.js"; import { runCarnage } from "./carnage.js"; import { runPhone } from "./phone.js"; import * as snd from "./sound.js";
 const app = $("#app"), room = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
-const GAMES = { pirates: runHost, potato: runPotato, carnage: runCarnage, brain: runBrain, heist: runHeist, last: runLast, tale: runTale, farsante: runFarsante };
+const GAMES = { pirates: runHost, carnage: runCarnage, brain: runBrain, heist: runHeist, last: runLast, tale: runTale, farsante: runFarsante };
 const FRAME = { brain: "minds", heist: "rac", last: "arena", tale: "rac" }[SOLO];
 export const launch = (name, r) => { dress(name); GAMES[name](app, r); };
 export function home() {
-  const old = saved.get("gpHost"), alive = old && Date.now() - old.at < 6 * 3600e3;
+  const old = saved.get("gpHost"), alive = old && GAMES[old.app ?? "pirates"] && Date.now() - old.at < 6 * 3600e3;
   document.title = t("brand"); app.className = "hub"; dress();
   if (SOLO) { app.className = "solo"; app.innerHTML = `<button class="lang" data-lang>${t("lang")}</button><div class="${FRAME}">${shelf(SOLO).art()}</div><h1>${t(SOLO)}</h1><p class="sub">${t(SOLO + "_d")}</p><div class="go2"><button class="btn gold" data-game="${SOLO}">${t("play")}</button><button class="btn" data-join>${t("join")}</button>${alive ? `<button class="btn" data-resume>${t("resume", { a: esc(old.code) })}</button>` : ""}</div><p class="err" role="alert"></p>`; }
   else app.innerHTML = `<header><h1>${t("brand")}</h1><p>${t("brand_d")}</p><div class="hub-r">${alive ? `<button class="btn" data-resume>${t("resume", { a: esc(old.code) })}</button>` : ""}<button class="btn gold" data-join>${t("join")}</button><button class="lang" data-lang>${t("lang")}</button></div><p class="err" role="alert"></p></header>

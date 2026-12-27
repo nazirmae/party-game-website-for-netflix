@@ -1,6 +1,7 @@
 import test from "node:test"; import assert from "node:assert/strict";
 globalThis.document ??= { documentElement: {} }; globalThis.location ??= { hostname: "localhost", search: "", pathname: "/" }; const { t } = await import("../public/i18n.js");
 import { KINDS, GROUP, LIMIT, make, value, label, losers, best, next, pack, cutFor } from "../public/last-rules.js";
+import { SET } from "../public/last-set.js"; import { ICON, MORE_ES, MORE_EN } from "../public/last-text.js";
 test("challenges are always solvable", () => {
   for (let i = 0; i < 400; i++) for (const h of [0, 1, 2]) {
     const f = make("find", h); assert(f.boards.every((b) => b.at < b.n * b.n && b.a !== b.b)); const c = make("count", h); assert.equal(c.opts.length, 6); assert(c.opts.includes(c.n)); assert.equal(c.dots.filter((d) => d.e === c.e).length, c.n); assert(c.dots.every((d) => d.x < 100 && d.y < 90));
@@ -26,4 +27,20 @@ test("the twenty newer challenges make sense", () => {
   }
   assert.equal(value("parade", { opts: ["a", "b"], right: "b" }, { ok: true, n: pack(1, 9000) }) > value("parade", { opts: ["a", "b"], right: "b" }, { ok: true, n: pack(0, 10) }), true); for (const k of KINDS) { assert(LIMIT[k]); assert.notEqual(t(`x_${k}_d`), `x_${k}_d`); }
 });
-test("all thirty challenges before any repeats", () => { let bag = [], last = null, seen = []; for (let i = 0; i < 200; i++) { [last, bag] = next(bag, last); assert.notEqual(last, seen.at(-1)); seen.push(last); } const same = seen.filter((k, i) => i && GROUP[k] === GROUP[seen[i - 1]]).length; assert(same < 20, String(same)); assert.equal(KINDS.length, 30); assert.equal(new Set(seen.slice(0, KINDS.length)).size, KINDS.length); });
+test("all 130 challenges before any repeats, even across nights", () => { let bag = [], last = null, seen = []; for (let i = 0; i < 520; i++) { [last, bag] = next(JSON.parse(JSON.stringify(bag)), last); assert.notEqual(last, seen.at(-1)); seen.push(last); } const same = seen.filter((k, i) => i && GROUP[k] === GROUP[seen[i - 1]]).length; assert(same < 40, String(same)); assert.equal(KINDS.length, 130); assert.equal(new Set(seen.slice(0, 130)).size, 130); });
+test("the hundred newest: solvable, in both languages, and small enough to send", () => {
+  assert.equal(Object.keys(SET).length, 100); const uniq = (l) => new Set(l).size === l.length;
+  for (const [k, s] of Object.entries(SET)) for (let i = 0; i < 60; i++) for (const h of [0, 1, 2]) {
+    const q = s.make(h, Math.random); assert(JSON.stringify(q).length < 15000, k); for (const w of ["dots", "n", "line", "right"]) assert(!(w in q), k + " uses " + w);
+    if (s.quiz) for (const x of q.qs) for (const y of x.es ? [x.es, x.en] : [x]) { for (const L of ["es", "en"]) { const o = Array.isArray(y.o) ? y.o : y.o[L]; if (y.c === "xo") { assert.equal(y.p.length, 9); assert.equal(y.p[y.i], ""); } else { assert(o.length >= 2 && uniq(o.map(String)), k); assert(y.i >= 0 && y.i < o.length, k); } } }
+    if (s.order) for (const b of q.boards) assert.deepEqual(b.cells.map((c) => c.k).sort((a, b) => a - b), b.cells.map((_, j) => j)); if (s.all) assert(q.cells.some((c) => c.ok) && q.cells.some((c) => !c.ok));
+    if (k === "makesum") for (const { l, sum } of q.qs) assert(Array.from({ length: 1 << l.length }, (_, m) => l.reduce((a, x, j) => a + ((m >> j) & 1 ? x : 0), 0)).includes(sum)); if (k === "wires") assert.deepEqual([...q.a].sort(), [...q.b].sort()); if (k === "blinks") assert(q.opts.includes(q.waits.length)); if (k === "flash") assert(q.seq.every((x) => q.opts.includes(x)));
+  }
+  for (const k of KINDS) { assert(ICON[k], k); for (const D of [MORE_ES, MORE_EN]) if (SET[k]) assert(D["x_" + k] && D[`x_${k}_d`], k); }
+  for (const [k, s] of Object.entries(SET)) { const q = s.make(0, Math.random), a = value(k, q, { ok: true, n: s.bot[0] }), b = value(k, q, { ok: true, n: s.bot[1] }); assert(s.up ? b > a : a > b, k); assert.equal(typeof label(k, q, { ok: true, n: s.bot[0] }), "string"); assert.equal(value(k, q, { ok: false, n: 5 }), null); }
+});
+test("hot potato is a special round of this game, not a game on the menu", async () => {
+  const { potatoTurn } = await import("../public/last-potato.js"); assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter(potatoTurn), [3, 7, 11]); assert(!KINDS.includes("potato")); assert(ICON.potato);
+  const { SHELF } = await import("../public/games.js"); assert(!SHELF.some((g) => g.id === "potato")); assert.equal(SHELF.length, 7);
+});
+test("no text of the newer challenges overwrites another text", async () => { const { readFile } = await import("node:fs/promises"), src = await readFile(new URL("../public/i18n.js", import.meta.url), "utf8"); for (const k of Object.keys(MORE_ES)) assert(!new RegExp(`[ ,{]${k}: "`).test(src), k); assert.deepEqual(Object.keys(MORE_ES), Object.keys(MORE_EN)); });
