@@ -1,3 +1,4 @@
+import { SOLO } from "./site.js";
 const T = {
 en: {
   tag: "One big screen. Phones as controllers. No friends left by the end.", host: "Start on this screen", join: "Join with a phone",
@@ -35,6 +36,10 @@ en: {
   h_imp: "You don't know the word. Blend in. From round 2, you kill someone every night.", h_guard: "From round 2, you protect someone every night. Never the same person twice in a row.", h_town: "Give clues that prove you know the word without giving it away.",
   c_hold: "Press and hold to see your card", c_ready: "I'm ready", c_first: "Look at your card first", c_cat: "Category", c_secret: "Secret word", p_kill: "Who dies tonight?", p_guard: "Who do you protect?", p_fake: "Tap anybody (it does nothing)", c_done: "Done. Wait for the others.",
   c_yourclue: "Your clue", c_oneword: "Just one word", c_waitclue: "It's {a}'s turn", c_who: "Who's the impostor?", c_skip: "Skip vote", c_yourguess: "What's the secret word?", c_onetry: "You only get one try.", c_out: "You're dead", c_out2: "Watch the big screen. No hints!", send: "Send", e_secret: "That gives the word away.", e_used: "Somebody already used that.", e_one: "One word only.", wins: "{n} pts",
+  brain: "Same Brain", brain_d: "Don't be clever. Think like your friends.", bh1: "Everyone answers the same question in secret.", bh2: "One point for each person who wrote the same.", bh3: "Sometimes you want to be the only one.", bh4: "Sometimes you have to read a friend's mind.",
+  b_rounds: "Rounds", b_round: "Round {a} of {b}", b_last: "Last round", b_same: "Same Brain", b_same_d: "Write what everybody else will write.", b_odd: "Odd Brain", b_odd_d: "Be the only one with your answer. Worth 2.", b_target: "{a}'s Brain", b_target_d: "Guess what {a} will write. Worth 2.", b_final: "Double Brain", b_final_d: "Same as everyone else, for double points.",
+  b_write: "Write what everyone else will write", b_write_o: "Write something nobody else will", b_write_t: "What will {a} write?", b_you: "This one's about you. Tell the truth!", b_shh: "Don't tell anyone.", b_none: "Nobody wrote anything. Empty brains.", b_real: "{a} wrote “{b}”", b_judge: "Any two mean the same? {a} can join them.", b_judge0: "Any two mean the same? Click both.",
+  b_next: "That's it", b_undo: "Undo", b_one: "ONE SINGLE BRAIN!", b_synced: "Those brains are connected!", b_odds: "What strange brains.", b_reads: "Mind readers!", b_zero: "Nobody scores.", b_yes: "Nice thinking.", b_no: "Nothing this time.", b_same_q: "Any the same?", b_tap1: "Tap two answers to join them.", b_tap2: "Now tap the other one.", b_argue: "Same answer? Convince the captain!", b_win: "{a} thinks like everybody", b_tie: "{a} share the top brain", b_twins: "Brain twins: {a} ({n} matches)",
 },
 es: {
   tag: "Una pantalla grande. Los celulares son los controles. Al final no quedan amigos.", host: "Empezar en esta pantalla", join: "Unirme con el celular",
@@ -72,7 +77,16 @@ es: {
   h_imp: "No sabes la palabra. Disimula. Desde la ronda 2 matas a alguien cada noche.", h_guard: "Desde la ronda 2 proteges a alguien cada noche. Nunca a la misma persona dos veces seguidas.", h_town: "Da pistas que prueben que sabes la palabra, sin regalarla.",
   c_hold: "Mantén presionado para ver tu carta", c_ready: "Listo", c_first: "Primero mira tu carta", c_cat: "Categoría", c_secret: "Palabra secreta", p_kill: "¿Quién muere hoy?", p_guard: "¿A quién proteges?", p_fake: "Toca a cualquiera (no hace nada)", c_done: "Listo. Espera a los demás.",
   c_yourclue: "Tu pista", c_oneword: "Una sola palabra", c_waitclue: "Le toca a {a}", c_who: "¿Quién es el impostor?", c_skip: "No votar a nadie", c_yourguess: "¿Cuál es la palabra secreta?", c_onetry: "Solo tienes un intento.", c_out: "Estás muerto", c_out2: "Mira la pantalla grande. ¡Sin dar pistas!", send: "Enviar", e_secret: "Eso regala la palabra.", e_used: "Esa ya la usaron.", e_one: "Solo una palabra.", wins: "{n} pts",
+  brain: "Mismo Cerebro", brain_d: "No te hagas el listo. Piensa como tus amigos.", bh1: "Todos contestan la misma pregunta en secreto.", bh2: "Un punto por cada persona que escribió lo mismo.", bh3: "A veces conviene ser el único.", bh4: "A veces hay que leerle la mente a alguien.",
+  b_rounds: "Rondas", b_round: "Ronda {a} de {b}", b_last: "Última ronda", b_same: "Mismo Cerebro", b_same_d: "Escribe lo que van a escribir todos.", b_odd: "Cerebro Raro", b_odd_d: "Que nadie más ponga tu respuesta. Vale 2.", b_target: "Cerebro de {a}", b_target_d: "Adivina qué va a escribir {a}. Vale 2.", b_final: "Cerebro Doble", b_final_d: "Lo mismo que todos, por el doble de puntos.",
+  b_write: "Escribe lo que van a escribir todos", b_write_o: "Escribe algo que nadie más ponga", b_write_t: "¿Qué va a escribir {a}?", b_you: "Esta es sobre ti. ¡Di la verdad!", b_shh: "No le digas a nadie.", b_none: "Nadie escribió nada. Cerebros vacíos.", b_real: "{a} escribió “{b}”", b_judge: "¿Hay dos que sean lo mismo? {a} las puede juntar.", b_judge0: "¿Hay dos que sean lo mismo? Haz clic en las dos.",
+  b_next: "Así está bien", b_undo: "Deshacer", b_one: "¡UN SOLO CEREBRO!", b_synced: "¡Esos cerebros están conectados!", b_odds: "Qué cerebros tan raros.", b_reads: "¡Le leyeron la mente!", b_zero: "Nadie suma puntos.", b_yes: "Bien pensado.", b_no: "Esta vez, nada.", b_same_q: "¿Hay iguales?", b_tap1: "Toca dos respuestas para juntarlas.", b_tap2: "Ahora toca la otra.", b_argue: "¿Es lo mismo? ¡Convence al capitán!", b_win: "{a} piensa como todos", b_tie: "Empate de cerebros: {a}", b_twins: "Cerebros gemelos: {a} ({n} coincidencias)",
 }};
+// The Same Brain site has no pirates in it.
+if (SOLO) {
+  Object.assign(T.en, { brand: T.en.brain, name: "Your name", go: "Join", need: "You need at least 3 players", waiting: "Waiting for players…", kick: "Tap a player to remove them", full: "That room is full. 8 players max.", net: "Can't reach the room. Trying again…", ph_wait: "You're in, {a}", ph_late: "They're mid-game. You'll join the next one." });
+  Object.assign(T.es, { brand: T.es.brain, name: "Tu nombre", go: "Entrar", need: "Se necesitan al menos 3 jugadores", waiting: "Esperando jugadores…", kick: "Toca a un jugador para sacarlo", full: "La sala está llena. Máximo 8 jugadores.", net: "No llego a la sala. Reintentando…", ph_wait: "Ya entraste, {a}", ph_late: "Ya empezaron. Entras en la próxima." });
+}
 let lang = "en";
 try { lang = localStorage.gpLang || (navigator.language.startsWith("es") ? "es" : "en"); } catch {}
 document.documentElement.lang = lang;
