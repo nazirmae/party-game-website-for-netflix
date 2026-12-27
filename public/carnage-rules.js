@@ -3,12 +3,7 @@ import { shuffle } from "./rules.js";
 export const fold = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^\s*(el|la|los|las|un|una|the|a|an)\s+/, "").replace(/[^a-z0-9]/g, "");
 export function deal(ids, rnd = Math.random) {
   const d = shuffle(ids, rnd), r = Object.fromEntries(ids.map((id) => [id, "town"]));
-  r[d[0]] = "imp"; r[d[1]] = "wit"; if (ids.length >= 5) r[d[2]] = "guard"; return r;
-}
-// The witness starts with a short list of suspects. One of them is the impostor.
-export function hint(roles, rnd = Math.random) {
-  const ids = Object.keys(roles), imp = ids.find((id) => roles[id] === "imp"), rest = shuffle(ids.filter((id) => !["imp", "wit"].includes(roles[id])), rnd);
-  return shuffle([imp, ...rest.slice(0, ids.length >= 6 ? 2 : 1)], rnd);
+  r[d[0]] = "imp"; r[d[1]] = "guard"; return r;
 }
 // Round 1 has no night. From round 2 on, the impostor kills and the bodyguard protects every night.
 export const power = (role, night) => (night < 2 ? null : role === "imp" ? "kill" : role === "guard" ? "guard" : null);

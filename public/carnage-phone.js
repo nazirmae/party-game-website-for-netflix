@@ -1,6 +1,6 @@
 // The Carnage controller. Roles and the word arrive privately and only show while the card is held down.
 import { t } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { sfx } from "./sound.js";
-const ICON = { imp: "🔪", wit: "👁️", guard: "🛡️", town: "😇" };
+const ICON = { imp: "🔪", guard: "🛡️", town: "😇" };
 export function carnagePhone(app, seat, act) {
   let shown = "", step = -1, sel = null, sent = false, seen = "", S, H, denied = 0;
   addEventListener("pointerup", hide); addEventListener("pointercancel", hide); addEventListener("blur", hide); document.addEventListener("visibilitychange", hide);
@@ -8,7 +8,7 @@ export function carnagePhone(app, seat, act) {
   const cover = () => `<span>🤫</span><b>${t("c_hold")}</b>`, name = (id) => S.players.find((p) => p.id === id)?.name ?? "";
   function wire() {
     const c = $(".secret", app); if (!c) return;
-    const open = (e) => { e.preventDefault(); c.classList.add("open"); c.innerHTML = `<span>${ICON[H.role]}</span><b>${t("r_" + H.role)}</b>${H.word ? `<small>${t("c_secret")}</small><strong>${esc(H.word)}</strong>` : ""}<small>${t("c_cat")}: ${esc(H.cat)}</small>${H.tip.length ? `<small>${t("c_tip")}</small><p class="note">${H.tip.map((id) => esc(name(id))).join(" · ")}</p>` : ""}<p>${t("h_" + H.role)}</p>`; seen = S.turn.split("-")[0]; const r = $("[data-ready]", app); if (r && !sent) { r.disabled = false; r.textContent = t("c_ready"); } };
+    const open = (e) => { e.preventDefault(); c.classList.add("open"); c.innerHTML = `<span>${ICON[H.role]}</span><b>${t("r_" + H.role)}</b>${H.word ? `<small>${t("c_secret")}</small><strong>${esc(H.word)}</strong>` : ""}<small>${t("c_cat")}: ${esc(H.cat)}</small><p>${t("h_" + H.role)}</p>`; seen = S.turn.split("-")[0]; const r = $("[data-ready]", app); if (r && !sent) { r.disabled = false; r.textContent = t("c_ready"); } };
     c.onpointerdown = open; c.oncontextmenu = (e) => e.preventDefault(); c.onkeydown = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) open(e); }; c.onkeyup = hide;
   }
   return function draw(state, bar, big, fresh, hand) {
