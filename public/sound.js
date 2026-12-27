@@ -19,6 +19,7 @@ const FX = {
   drum: (n) => { for (let i = 0; i < 30; i++) note(i % 2 ? 98 : 110, n + i * 0.085, 0.09, "square", 0.03 + i * 0.004); }, turn: (n) => [440, 587].forEach((f, i) => note(f, n + i * 0.12, 0.2)), trap: (n) => { note(700, n, 0.9, "sine", 0.25, 90); noise(n + 0.85, 0.3, 0.7, 500); },
   night: (n) => [330, 247, 196].forEach((f, i) => note(f, n + i * 0.45, 1.1, "sine", 0.2)), morning: (n) => [392, 523, 659, 784].forEach((f, i) => note(f, n + i * 0.18, 0.5, "sine", 0.2)),
   join: (n) => [523, 659, 784].forEach((f, i) => note(f, n + i * 0.07, 0.18)), tap: (n) => note(660, n, 0.08, "square", 0.06), lock: (n) => { note(392, n, 0.1); note(587, n + 0.08, 0.2); },
+  gavel: (n) => [0, 0.32].forEach((d) => { noise(n + d, 0.12, 0.9, 1400); note(190, n + d, 0.16, "square", 0.22, 90); }),
   beat: (n) => { note(70, n, 0.12, "sine", 0.6, 45); note(60, n + 0.18, 0.14, "sine", 0.5, 40); },
   tick: (n) => note(1100, n, 0.05, "square", 0.08), horn: (n) => [220, 277, 330].forEach((f) => note(f, n, 0.8, "sawtooth", 0.07)),
   coin: (n) => [988, 1319, 1568, 2093].forEach((f, i) => note(f, n + i * 0.06, 0.25, "triangle", 0.16)), split: (n) => [784, 988].forEach((f, i) => note(f, n + i * 0.1, 0.25)),
@@ -49,6 +50,8 @@ const TUNES = {
   tale: { m: "D4 - F4 - A4 - G4 F4 E4 - - G4 - - - - C4 - E4 - G4 - F4 E4 F4 - - D4 - - - -".split(" "), b: ["D3", "A2", "C3", "E3", "C3", "G2", "D3", "A2"], bar: 4, step: 0.17 },
   // Original easygoing cumbia in A minor for Norte y Sur.
   debt: { m: "A3 - C4 E4 - C4 E4 - A4 - G4 E4 - - D4 - F4 A4 - F4 D4 - E4 - D4 C4 - B3 - - - -".split(" "), b: ["A2", "E2", "A2", "E2", "D3", "A2", "E2", "E3"], bar: 4, step: 0.17 },
+  // Original pondering walk in D minor for The Court Case.
+  court: { m: "D4 - - F4 - - A4 - G4 - F4 - E4 - - - D4 - - A4 - - G4 - F4 - E4 - D4 - - -".split(" "), b: ["D3", "A2", "C3", "A2", "D3", "F2", "A2", "D3"], bar: 4, step: 0.23 },
   // Original slow creep for Carnage.
   carnage: { m: "E4 - - - F4 - - - E4 - B3 - C4 - - - E4 - - - G4 - F4 - E4 - - - - - - -".split(" "), b: ["E2", "F2", "A2", "B2"], bar: 8, step: 0.26 },
   potato: { m: "A4 - C5 A4 E5 - C5 - B4 - D5 B4 F5 - D5 - A4 C5 E5 A5 G5 E5 C5 - B4 D5 G4 B4 A4 - A4 -".split(" "), b: ["A2", "A2", "D3", "D3", "A2", "C3", "G2", "A2"], bar: 4, step: 0.15 },

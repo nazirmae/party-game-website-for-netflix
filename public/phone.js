@@ -1,5 +1,5 @@
 import { t, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, stayAwake, COLORS } from "./util.js"; import { unlock } from "./sound.js";
-import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { farsantePhone } from "./farsante-phone.js"; import { huntPhone } from "./hunt-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js"; import { talePhone } from "./tale-phone.js"; import { debtPhone } from "./debt-phone.js"; import { piratesPhone } from "./pirates-phone.js";
+import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { farsantePhone } from "./farsante-phone.js"; import { huntPhone } from "./hunt-phone.js"; import { courtPhone } from "./court-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js"; import { talePhone } from "./tale-phone.js"; import { debtPhone } from "./debt-phone.js"; import { piratesPhone } from "./pirates-phone.js";
 export function runPhone(app, seat) {
   let S = null, shown = "", fails = 0, dead = false, lastV = -1, lastNew = Date.now(), notice = "";
   app.className = "phone"; app.innerHTML = `<div class="ph-wait"><h2>…</h2></div>`; stayAwake();
@@ -10,12 +10,12 @@ export function runPhone(app, seat) {
     for (let i = 0; i < 4; i++) { try { await api("act", body); return true; } catch (e) { if (e.code === "not_you") { leave(t("gone")); return false; } await new Promise((r) => setTimeout(r, 400)); } }
     return false;
   };
-  const own = { pirates: piratesPhone(app, seat, act), carnage: huntPhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act), last: lastPhone(app, seat, act), tale: talePhone(app, seat, act), debt: debtPhone(app, seat, act), farsante: farsantePhone(app, seat, act) }; let hand = null;
+  const own = { pirates: piratesPhone(app, seat, act), court: courtPhone(app, seat, act), carnage: huntPhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act), last: lastPhone(app, seat, act), tale: talePhone(app, seat, act), debt: debtPhone(app, seat, act), farsante: farsantePhone(app, seat, act) }; let hand = null;
   function draw() {
     if (dead || !S) return;
     if (S.lang !== getLang()) setLang(S.lang);
     const me = S.players.find((p) => p.id === seat.id), key = JSON.stringify([S.app, S.phase, S.turn, S.captain, me, S.players.length, S.lang, notice]);
-    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; dress(S.app); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("minded", S.app === "brain"); app.classList.toggle("shady", S.app === "heist");
+    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; dress(S.app); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("juror", S.app === "court"); app.classList.toggle("minded", S.app === "brain"); app.classList.toggle("shady", S.app === "heist");
     if (!hot) app.classList.remove("hotnow", "lights-off");
     const col = me ? COLORS[me.col] : "#ffc52e"; app.style.setProperty("--me", col);
     const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(me?.av ?? seat.av)} ${esc(seat.name)}</b><b>${esc(seat.code)}</b></header>`;
