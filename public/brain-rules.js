@@ -25,8 +25,12 @@ export function groups(answers, merges = [], exact = false) {
 }
 // same/final: a point per person who thought like you. odd: 2 for being alone. target: 2 for reading the star's mind, and the star gets 1 per reader.
 // this: 2 for the bigger side. number: 3 for the closest to the average, 1 for being within 10. duo: 3 if your partner matched.
-export function score(kind, gs, star, teams = []) {
+// few: 3 for the smaller side. many: 3 for the exact number of people, 1 if one off. act: one point per vote you got.
+export function score(kind, gs, star, teams = [], truth = 0) {
   const pts = {};
+  if (kind === "few") { const low = Math.min(...gs.map((g) => g.ids.length)), tie = gs.filter((g) => g.ids.length === low).length > 1; for (const g of gs) for (const id of g.ids) pts[id] = gs.length < 2 ? 0 : tie ? 1 : g.ids.length === low ? 3 : 0; return pts; }
+  if (kind === "many") { for (const g of gs) for (const id of g.ids) pts[id] = [3, 1][Math.abs(+g.text - truth)] ?? 0; return pts; }
+  if (kind === "act") { for (const g of gs) pts[g.text] = g.ids.length; return pts; }
   if (kind === "number") {
     const mid = average(gs), off = (g) => Math.abs(+g.text - mid), best = Math.min(...gs.map(off));
     for (const g of gs) for (const id of g.ids) pts[id] = off(g) === best ? 3 : off(g) <= 10 ? 1 : 0;
@@ -41,7 +45,7 @@ export function score(kind, gs, star, teams = []) {
   return pts;
 }
 export const average = (gs) => { const n = gs.reduce((s, g) => s + g.ids.length, 0); return n ? Math.round(gs.reduce((s, g) => s + g.text * g.ids.length, 0) / n) : 0; };
-export const PICK = ["this", "emoji", "who", "number"], KINDS = ["who", "emoji", "target", "this", "duo", "number", "odd", "ban", "fast"];
+export const PICK = ["this", "emoji", "who", "number", "color", "few", "many", "act"], KINDS = ["who", "emoji", "target", "this", "duo", "number", "odd", "ban", "fast", "letter", "fill", "color", "few", "many", "act"], ALONE = ["odd", "number", "few", "many", "act"];
 // Starts easy, ends double, never the same kind twice in a row. Long games get a double round halfway too.
 export function plan(rounds, rnd = Math.random) {
   const out = ["same"]; let bag = [];
@@ -55,6 +59,8 @@ export function plan(rounds, rnd = Math.random) {
 // Pairs; one group of three when the numbers are odd.
 export function pairUp(ids, rnd = Math.random) { const a = shuffle(ids, rnd), out = []; while (a.length) out.push(a.splice(0, a.length === 3 ? 3 : 2)); return out; }
 export const banned = (text, word) => { const w = key(word), k = key(text); return near(k, w) || k.split(" ").some((x) => near(x, w)); };
+// "An animal with P": the letter is the last character of the prompt.
+export const starts = (text, letter) => key(text)[0] === letter.toLowerCase();
 export function pickStar(players, had, rnd = Math.random) {
   const real = players.filter((p) => !p.bot).map((p) => p.id); if (!real.length) return null;
   const times = (id) => had.filter((x) => x === id).length, least = Math.min(...real.map(times)); return shuffle(real.filter((id) => times(id) === least), rnd)[0];

@@ -1,23 +1,23 @@
 import { t, getLang } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { minds } from "./art.js"; import * as snd from "./sound.js"; import { createKit } from "./kit.js"; import { shuffle } from "./rules.js";
-import { PROMPTS, STAR, TAP } from "./brain-words.js"; import { groups, score, plan, pickStar, twins, pairUp, banned, average, PICK } from "./brain-rules.js";
-const { sfx } = snd, TIME = { fast: 12, this: 14, emoji: 16, who: 18, number: 22 }, JUDGE = 15, GRACE = 3500;
+import { PROMPTS, STAR, TAP, MORE } from "./brain-words.js"; import { groups, score, plan, pickStar, twins, pairUp, banned, average, starts, PICK, ALONE } from "./brain-rules.js";
+const { sfx } = snd, TIME = { fast: 12, this: 14, emoji: 16, who: 18, number: 22, color: 14, few: 14, many: 22, act: 16 }, JUDGE = 15, GRACE = 3500;
 
 export function runBrain(app, room) {
   const K = createKit(app, room, {
     app: "brain", min: 3, how: ["bh1", "bh2", "bh3", "bh4"], others: [], option: { key: "rounds", label: "b_rounds", values: [5, 10, 15, 20] },
-    fresh: { rounds: 10, plan: [], teams: [], known: [], sync: [0, 0], at: "new", kind: "same", star: null, stars: [], q: null, ans: {}, merges: [], pairs: {}, seen: [] }, player: { pts: 0, delta: 0 },
+    fresh: { rounds: 10, plan: [], teams: [], known: [], hot: [], sync: [0, 0], at: "new", kind: "same", star: null, stars: [], q: null, ans: {}, merges: [], pairs: {}, seen: [] }, player: { pts: 0, delta: 0, boost: true, run: 0 },
     fast: () => K.G.phase === "judge", frame, state, act, begin,
   });
   const { G, P, nm } = K; let end = 0, skip = false, picked = null; const last = {};
-  const picks = () => PICK.includes(G.kind), secs = () => TIME[G.kind] ?? 30, shown = (x) => (G.kind === "who" ? P(x)?.name ?? "?" : x), team = (id) => (G.teams ?? []).find((x) => x.includes(id)) ?? [];
-  const teamsText = () => G.teams.map((x) => x.map(nm).join(" + ")).join(" &nbsp;·&nbsp; "), opts = () => (G.kind === "who" ? G.players.map((p) => p.id) : G.kind === "this" || G.kind === "emoji" ? G.q.a : []);
-  const gs = () => { const l = groups(G.ans, G.merges, picks()); return G.kind === "number" ? l.sort((a, b) => a.text - b.text) : l; }, ask = () => (G.q?.q ?? "").replaceAll("{a}", P(G.star)?.name ?? "?"), open = () => ["reveal", "judge", "score"].includes(G.phase);
+  const picks = () => PICK.includes(G.kind), secs = () => TIME[G.kind] ?? 30, shown = (x) => (G.kind === "who" || G.kind === "act" ? P(x)?.name ?? "?" : x), team = (id) => (G.teams ?? []).find((x) => x.includes(id)) ?? [];
+  const teamsText = () => G.teams.map((x) => x.map(nm).join(" + ")).join(" &nbsp;·&nbsp; "), opts = () => (G.kind === "who" || G.kind === "act" ? G.players.map((p) => p.id) : ["this", "emoji", "few", "color"].includes(G.kind) ? G.q.a : []);
+  const gs = () => { const l = groups(G.kind === "many" ? Object.fromEntries(Object.entries(G.ans).map(([id, x]) => [id, x.slice(1)])) : G.ans, G.merges, picks()); return G.kind === "number" || G.kind === "many" ? l.sort((a, b) => a.text - b.text) : l; }, ask = () => (G.q?.q ?? "").replaceAll("{a}", P(G.star)?.name ?? "?"), open = () => ["reveal", "judge", "score"].includes(G.phase);
   function state() {
-    return { kind: G.kind, prompt: G.phase === "intro" ? "" : ask(), star: G.star, left: Math.max(0, end - Date.now()), ms: secs() * 1000, opts: G.phase === "write" ? opts().map((v) => ({ v, t: shown(v) })) : [], ban: G.kind === "ban" && G.phase === "write" ? G.q.a[0] : null, teams: G.kind === "duo" ? G.teams : [], rounds: G.rounds, done: Object.keys(G.ans), undo: G.merges.length > 0,
+    return { kind: G.kind, prompt: G.phase === "intro" ? "" : ask(), star: G.star, left: Math.max(0, end - Date.now()), ms: secs() * 1000, opts: G.phase === "write" ? opts().map((v) => ({ v, t: shown(v) })) : [], letter: G.kind === "letter" ? G.q.q.slice(-1) : null, ban: G.kind === "ban" && G.phase === "write" ? G.q.a[0] : null, teams: G.kind === "duo" ? G.teams : [], rounds: G.rounds, done: Object.keys(G.ans), undo: G.merges.length > 0,
       groups: open() ? gs().map((g) => ({ text: shown(g.text), ids: g.ids, at: G.players.findIndex((p) => p.id === g.ids[0]) })) : [], twins: G.phase === "podium" ? twins(G.pairs) : null,
-      players: G.players.map((p) => ({ id: p.id, name: p.name, av: p.av, col: p.col, pts: p.pts, delta: p.delta, place: 1 + G.players.filter((q) => q.pts > p.pts).length })) };
+      players: G.players.map((p) => ({ id: p.id, name: p.name, av: p.av, col: p.col, pts: p.pts, delta: p.delta, boost: !!p.boost, hot: (G.hot ?? []).includes(p.id), place: 1 + G.players.filter((q) => q.pts > p.pts).length })) };
   }
-  function begin() { G.players.forEach((p) => Object.assign(p, { pts: 0, delta: 0 })); Object.assign(G, { round: 0, at: "new", plan: plan(G.rounds), sync: [0, 0], teams: [], pairs: {}, stars: [], ans: {}, merges: [] }); show(); }
+  function begin() { G.players.forEach((p) => Object.assign(p, { pts: 0, delta: 0, boost: true, run: 0 })); Object.assign(G, { round: 0, at: "new", plan: plan(G.rounds), sync: [0, 0], teams: [], hot: [], pairs: {}, stars: [], ans: {}, merges: [] }); show(); }
 
   /* drawing */
   const ui = {};
@@ -36,12 +36,12 @@ export function runBrain(app, room) {
   function merge(a, b) { if (G.phase !== "judge") return; G.merges.push([a, b]); end = Math.max(end, Date.now() + 6000); sfx("split"); picked = null; cards(); ui.undo.hidden = false; K.changed(); }
   function undo() { if (G.phase !== "judge" || !G.merges.length) return; G.merges.pop(); sfx("tap"); picked = null; cards(); ui.undo.hidden = !G.merges.length; K.changed(); }
 
-  const fits = (s) => (G.kind === "number" ? /^\d{1,3}$/.test(s) && +s <= 100 : picks() ? opts().includes(s) : G.kind === "ban" ? !banned(s, G.q.a[0]) : true);
-  const botSays = () => (G.kind === "number" ? String(25 + Math.floor(Math.random() * 60)) : picks() ? opts() : G.kind === "ban" ? G.q.a.slice(1) : G.q.a);
+  const fits = (s, id) => (G.kind === "many" ? /^[yn]\d$/.test(s) && +s[1] <= G.players.length : G.kind === "act" ? s !== id && opts().includes(s) : G.kind === "letter" ? starts(s, G.q.q.slice(-1)) : G.kind === "number" ? /^\d{1,3}$/.test(s) && +s <= 100 : picks() ? opts().includes(s) : G.kind === "ban" ? !banned(s, G.q.a[0]) : true);
+  const botSays = (id) => (G.kind === "many" ? "yn"[Math.floor(Math.random() * 2)] + Math.floor(Math.random() * (G.players.length + 1)) : G.kind === "act" ? shuffle(opts().filter((x) => x !== id)) : G.kind === "number" ? String(25 + Math.floor(Math.random() * 60)) : picks() ? opts() : G.kind === "ban" ? G.q.a.slice(1) : G.q.a);
 
   /* what phones do */
   function act(id, a) {
-    if (a.kind === "write") { if (G.phase !== "write" || G.ans[id] || !a.say || !fits(a.say)) return; G.ans[id] = picks() ? a.say : a.say.slice(0, 24); head(id)?.classList.add("in"); sfx("lock"); return K.changed(); }
+    if (a.kind === "write") { if (G.phase !== "write" || G.ans[id] || !a.say || !fits(a.say, id)) return; if (a.k === 1 && P(id).boost) { P(id).boost = false; G.hot.push(id); } G.ans[id] = picks() ? a.say : a.say.slice(0, 24); head(id)?.classList.add("in"); sfx("lock"); return K.changed(); }
     if (G.phase !== "judge" || id !== K.captain() || last[id] === a.k) return;
     if (a.kind === "next") { last[id] = a.k; skip = true; }
     if (a.kind === "undo") { last[id] = a.k; undo(); }
@@ -60,18 +60,23 @@ export function runBrain(app, room) {
       if (G.at === "new") {
         if (G.round >= G.rounds) return podium();
         if (G.plan?.length !== G.rounds) G.plan = plan(G.rounds); G.round++; G.kind = G.plan[G.round - 1]; G.teams = G.kind === "duo" ? pairUp(G.players.map((p) => p.id)) : []; G.star = G.kind === "target" ? pickStar(G.players, G.stars) : null; if (G.kind === "target" && !G.star) G.kind = "same"; if (G.star) G.stars.push(G.star);
-        const all = (G.kind === "target" ? STAR : picks() ? TAP[G.kind] : PROMPTS)[getLang()]; let bag = all.filter((p) => !G.seen.includes(p.q)); if (!bag.length) { G.seen = G.seen.filter((q) => !all.some((p) => p.q === q)); bag = all; }
-        G.q = shuffle(bag)[0]; G.seen.push(G.q.q); G.ans = {}; G.merges = []; G.players.forEach((p) => (p.delta = 0)); G.at = "intro";
+        const all = (G.kind === "target" ? STAR : picks() ? TAP[G.kind] : MORE[G.kind] ?? PROMPTS)[getLang()]; let bag = all.filter((p) => !G.seen.includes(p.q)); if (!bag.length) { G.seen = G.seen.filter((q) => !all.some((p) => p.q === q)); bag = all; }
+        G.q = shuffle(bag)[0]; G.seen.push(G.q.q); G.ans = {}; G.hot = []; G.merges = []; G.players.forEach((p) => (p.delta = 0)); G.at = "intro";
       }
       ui.isl.textContent = G.round === G.rounds ? t("b_last") : t("b_round", { a: G.round, b: G.rounds });
       if (G.at === "intro") {
         G.phase = "intro"; ui.ask.textContent = ""; ui.thinks.innerHTML = ""; ui.minds.hidden = true; say(""); heads(); K.changed(); sfx("horn"); const v = { a: G.star ? nm(G.star) : "" };
-        K.show(`<div class="banner b-${G.kind}"><small>${ui.isl.textContent}</small><h2>${t("b_" + G.kind, v)}</h2><p>${G.kind === "duo" ? `${t("b_duo_d")}<br>${teamsText()}` : t("b_" + G.kind + "_d", v)}</p></div>`, "intro"); const first = !G.known.includes(G.kind); if (first) G.known.push(G.kind); await wait(G.kind === "duo" ? 5200 : first ? 4400 : 2800); K.show(""); G.at = "write";
+        K.show(`<div class="banner b-${G.kind}"><small>${ui.isl.textContent}</small><h2>${t("b_" + G.kind, v)}</h2><p>${G.kind === "duo" ? `${t("b_duo_d")}<br>${teamsText()}` : t("b_" + G.kind + "_d", v)}</p></div>`, "intro"); const first = !G.known.includes(G.kind); if (first) G.known.push(G.kind); await wait(G.kind === "duo" ? 5200 : first ? 4400 : 2800); K.show(""); G.at = G.kind === "act" ? "show" : "write";
+      }
+      if (G.at === "show") {
+        G.phase = "show"; K.changed(); ui.ask.textContent = ""; say("");
+        K.show(`<div class="banner b-act"><small>${t("b_all")}</small><h2 class="dare">${esc(ask())}</h2><p class="cd">3</p></div>`, "intro"); await wait(1600);
+        for (const n of [3, 2, 1]) { $(".cd", app).textContent = n; sfx("tick"); await wait(800); } sfx("horn"); $(".cd", app).textContent = t("b_now"); $(".banner", app).classList.add("live"); await wait(6000); K.show(""); G.at = "write";
       }
       if (G.at === "write") {
-        G.phase = "write"; end = Date.now() + secs() * 1000; heads(); ui.ask.textContent = ask(); ui.minds.hidden = false; ui.thinks.innerHTML = ""; say(G.kind === "duo" ? teamsText() : t({ target: "b_write_t", odd: "b_write_o", ban: "b_write_b", number: "b_write_n", this: "b_write_p", emoji: "b_write_p", who: "b_write_p" }[G.kind] ?? "b_write", { a: G.star ? nm(G.star) : G.kind === "ban" ? `<b style="--c:#ff9d94">${esc(G.q.a[0])}</b>` : "" })); K.changed();
+        G.phase = "write"; end = Date.now() + secs() * 1000; heads(); ui.ask.textContent = ask(); ui.minds.hidden = false; ui.thinks.innerHTML = ""; say(G.kind === "duo" ? teamsText() : t({ target: "b_write_t", odd: "b_write_o", ban: "b_write_b", number: "b_write_n", this: "b_write_p", emoji: "b_write_p", who: "b_write_p", color: "b_write_p", few: "b_write_f", many: "b_write_m", act: "b_write_v", letter: "b_write_l", fill: "b_write_c" }[G.kind] ?? "b_write", { a: G.star ? nm(G.star) : G.kind === "letter" ? `<b style="--c:#ffd23f">${esc(G.q.q.slice(-1))}</b>` : G.kind === "ban" ? `<b style="--c:#ff9d94">${esc(G.q.a[0])}</b>` : "" })); K.changed();
         const bots = G.players.filter((p) => p.bot && !G.ans[p.id]).map((p) => ({ id: p.id, at: Date.now() + 2000 + Math.random() * (secs() > 20 ? 8000 : 5000) }));
-        await clock(wait, () => G.players.every((p) => G.ans[p.id]), () => { for (const b of bots) if (!G.ans[b.id] && Date.now() > b.at) act(b.id, { kind: "write", say: [botSays()].flat().at(Math.floor(Math.random() ** 1.7 * [botSays()].flat().length)) }); }, GRACE); G.at = "judge";
+        await clock(wait, () => G.players.every((p) => G.ans[p.id]), () => { for (const b of bots) if (!G.ans[b.id] && Date.now() > b.at) { const l = [botSays(b.id)].flat(); act(b.id, { kind: "write", k: Math.random() < 0.1 ? 1 : 0, say: l[Math.floor(Math.random() ** 1.7 * l.length)] }); } }, GRACE); G.at = "judge";
       }
       if (G.at === "judge") {
         picked = null; G.phase = "reveal"; ui.minds.hidden = true; ui.ask.textContent = ask(); heads(); say(""); K.changed(); await wait(700);
@@ -84,14 +89,15 @@ export function runBrain(app, room) {
           ui.next.hidden = false; ui.next.textContent = t("b_next"); ui.next.onclick = () => (skip = true); ui.undo.hidden = !G.merges.length; ui.undo.textContent = t("b_undo"); ui.undo.onclick = undo; K.changed();
           await clock(wait, () => skip); ui.next.hidden = ui.undo.hidden = true;
         }
-        const fin = gs(), pts = score(G.kind, fin, G.star, G.teams), one = fin.length === 1 && fin[0].ids.length === G.players.length, bonus = one && !["odd", "number", "this", "target", "duo"].includes(G.kind); picked = null; G.phase = "score"; G.at = "new";
-        G.players.forEach((p) => { p.delta = (pts[p.id] ?? 0) + (bonus ? 2 : 0); p.pts += p.delta; });
-        if (!["odd", "number"].includes(G.kind)) { const n = G.players.length; G.sync[0] += fin.reduce((s, g) => s + (g.ids.length * (g.ids.length - 1)) / 2, 0); G.sync[1] += (n * (n - 1)) / 2; }
-        if (!["odd", "number"].includes(G.kind)) for (const g of fin) g.ids.forEach((a, i) => g.ids.slice(i + 1).forEach((b) => { const k = [a, b].sort().join("|"); G.pairs[k] = (G.pairs[k] ?? 0) + 1; }));
-        cards(); heads(); K.changed(); if (G.kind === "number") $$(".think", ui.thinks).forEach((e) => { if (pts[e.dataset.id] === 3) e.classList.add("real"); }); const won = G.players.filter((p) => p.delta);
-        for (const p of won) { const h = head(p.id); h.classList.add("up"); h.insertAdjacentHTML("beforeend", `<b class="pop">+${p.delta}</b>`); }
-        say(G.kind === "number" && fin.length ? t("b_avg", { n: average(fin) }) : t(bonus ? "b_one" : G.kind === "duo" && won.length ? "b_duos" : won.length ? (G.kind === "odd" ? "b_odds" : G.kind === "target" ? "b_reads" : "b_synced") : "b_zero")); sfx(won.length ? "coin" : "nope");
-        if (bonus) { app.classList.add("party"); sfx("win"); } await wait(3800); app.classList.remove("party");
+        const fin = gs(), yes = Object.values(G.ans).filter((x) => x[0] === "y").length, pts = score(G.kind, fin, G.star, G.teams, yes), one = fin.length === 1 && fin[0].ids.length === G.players.length, bonus = one && ![...ALONE, "this", "target", "duo"].includes(G.kind); picked = null; G.phase = "score"; G.at = "new";
+        G.players.forEach((p) => { p.delta = ((pts[p.id] ?? 0) + (bonus ? 2 : 0)) * (G.hot.includes(p.id) ? 2 : 1); p.run = G.kind === "act" ? p.run ?? 0 : p.delta ? (p.run ?? 0) + 1 : 0; p.fire = G.kind !== "act" && p.run === 3; if (p.fire) { p.delta += 2; p.run = 0; } p.pts += p.delta; });
+        if (!ALONE.includes(G.kind)) { const n = G.players.length; G.sync[0] += fin.reduce((s, g) => s + (g.ids.length * (g.ids.length - 1)) / 2, 0); G.sync[1] += (n * (n - 1)) / 2; }
+        if (!ALONE.includes(G.kind)) for (const g of fin) g.ids.forEach((a, i) => g.ids.slice(i + 1).forEach((b) => { const k = [a, b].sort().join("|"); G.pairs[k] = (G.pairs[k] ?? 0) + 1; }));
+        cards(); heads(); K.changed(); if (G.kind === "number" || G.kind === "many") $$(".think", ui.thinks).forEach((e) => { if (pts[e.dataset.id] === 3) e.classList.add("real"); }); const won = G.players.filter((p) => p.delta);
+        for (const p of won) { const h = head(p.id); h.classList.add("up"); h.insertAdjacentHTML("beforeend", `<b class="pop">${G.hot.includes(p.id) ? "⚡" : ""}${p.fire ? "🔥" : ""}+${p.delta}</b>`); }
+        const m = Math.max(0, ...fin.map((g) => g.ids.length)), fire = G.players.filter((p) => p.fire);
+        say(G.kind === "many" && fin.length ? t("b_were", { n: yes }) : G.kind === "act" && fin.length ? t("b_star", { a: K.names(fin.filter((g) => g.ids.length === m).map((g) => g.text)) }) : G.kind === "few" && won.length ? t(fin[0].ids.length === fin[1]?.ids.length ? "b_half" : "b_fews") : G.kind === "number" && fin.length ? t("b_avg", { n: average(fin) }) : t(bonus ? "b_one" : G.kind === "duo" && won.length ? "b_duos" : won.length ? (G.kind === "odd" ? "b_odds" : G.kind === "target" ? "b_reads" : "b_synced") : "b_zero")); sfx(won.length ? "coin" : "nope");
+        if (bonus) { app.classList.add("party"); sfx("win"); } await wait(fire.length ? 2600 : 3800); if (fire.length) { say(t("b_fire", { a: K.names(fire.map((p) => p.id)) })); sfx("coin"); await wait(2400); } app.classList.remove("party");
       }
     }
   });

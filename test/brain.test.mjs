@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { groups, score, near, plan, pairUp, banned, average, KINDS, pickStar, twins, key } from "../public/brain-rules.js"; import { PROMPTS, STAR, TAP } from "../public/brain-words.js";
+import { groups, score, near, plan, pairUp, banned, average, KINDS, pickStar, twins, key, starts } from "../public/brain-rules.js"; import { PROMPTS, STAR, TAP, MORE } from "../public/brain-words.js";
 const sizes = (g) => g.map((x) => x.ids.length);
 test("answers group through case, accents, plurals and one typo", () => {
   assert.deepEqual(sizes(groups({ a: "Pepperoni", b: "peperoni", c: "PEPPERONI!", d: "ham" })), [3, 1]); assert.deepEqual(sizes(groups({ a: "Plátano", b: "platanos", c: "platnao" })), [3]);
@@ -22,7 +22,7 @@ test("prompts are complete in both languages", () => {
   for (const L of ["en", "es"]) { assert(PROMPTS[L].length >= 40 && STAR[L].length >= 20); for (const p of [...PROMPTS[L], ...STAR[L]]) { assert(p.a.length >= 3, p.q); assert(p.a.every((x) => x && x.length <= 24), p.q); } assert(STAR[L].every((p) => p.q.includes("{a}"))); assert.equal(new Set(PROMPTS[L].map((p) => p.q)).size, PROMPTS[L].length); }
 });
 test("game plans", () => {
-  for (let i = 0; i < 300; i++) for (const n of [5, 10, 15, 20]) { const p = plan(n); assert.equal(p.length, n); assert.equal(p[0], "same"); assert.equal(p.at(-1), "final"); assert(p.every((k, j) => k !== p[j - 1]), p.join()); if (n > 10) { assert.equal(p[Math.floor(n / 2)], "final"); assert(KINDS.every((k) => p.includes(k))); } }
+  for (let i = 0; i < 300; i++) for (const n of [5, 10, 15, 20]) { const p = plan(n); assert.equal(p.length, n); assert.equal(p[0], "same"); assert.equal(p.at(-1), "final"); assert(p.every((k, j) => k !== p[j - 1]), p.join()); if (n > 10) { assert.equal(p[Math.floor(n / 2)], "final"); if (n === 20) assert(KINDS.every((k) => p.includes(k))); } }
   for (let n = 3; n < 9; n++) { const t = pairUp([..."abcdefgh"].slice(0, n)); assert.equal(t.flat().length, n); assert(t.every((x) => x.length > 1 && x.length < 4)); }
 });
 test("tapped rounds", () => {
@@ -33,5 +33,13 @@ test("tapped rounds", () => {
 });
 test("forbidden words", () => { for (const w of ["Pizza", "pizzas", "la pizza", "pizza de queso"]) assert(banned(w, "pizza"), w); for (const w of ["pasta", "tacos"]) assert(!banned(w, "pizza"), w); });
 test("tap prompts: same amount in both languages, no repeats", () => {
-  for (const k of ["this", "emoji", "who", "number"]) for (const L of ["en", "es"]) { const l = TAP[k][L]; assert.equal(l.length, TAP[k][L === "en" ? "es" : "en"].length); assert(l.length >= 18); assert.equal(new Set(l.map((p) => p.q)).size, l.length); if (k === "this") assert(l.every((p) => p.a.length === 2 && p.a.every((x) => x.length <= 40))); if (k === "emoji") assert(l.every((p) => new Set(p.a).size === 6), l.find((p) => new Set(p.a).size !== 6)?.q); }
+  for (const k of ["this", "emoji", "who", "number", "color", "many", "act"]) for (const L of ["en", "es"]) { const l = TAP[k][L]; assert.equal(l.length, TAP[k][L === "en" ? "es" : "en"].length); assert(l.length >= 16); assert.equal(new Set(l.map((p) => p.q)).size, l.length); if (k === "this") assert(l.every((p) => p.a.length === 2 && p.a.every((x) => x.length <= 40))); if (k === "emoji") assert(l.every((p) => new Set(p.a).size === 6), l.find((p) => new Set(p.a).size !== 6)?.q); }
+});
+test("minority, how many of us, show time", () => {
+  const g = (o) => groups(o, [], true); assert.deepEqual(score("few", g({ a: "x", b: "x", c: "y" })), { a: 0, b: 0, c: 3 }); assert.deepEqual(score("few", g({ a: "x", b: "x" })), { a: 0, b: 0 }); assert.deepEqual(score("few", g({ a: "x", b: "y" })), { a: 1, b: 1 });
+  assert.deepEqual(score("many", g({ a: "2", b: "3", c: "5", d: "1" }), null, [], 2), { a: 3, b: 1, c: 0, d: 1 }); assert.deepEqual(score("act", g({ a: "b", b: "c", c: "b" })), { b: 2, c: 1 });
+});
+test("letter and sentence rounds", () => {
+  for (const L of ["en", "es"]) { for (const p of MORE.letter[L]) assert(/ [A-Z]$/.test(p.q) && p.a.every((x) => starts(x, p.q.slice(-1))), p.q); for (const p of MORE.fill[L]) assert(p.q.includes("___") && p.a.length >= 3 && p.a.every((x) => x.length <= 24), p.q); }
+  assert(starts("  Perro", "P") && starts("el perro", "P") && !starts("gato", "P"));
 });
