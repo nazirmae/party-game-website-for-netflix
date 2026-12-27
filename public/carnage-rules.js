@@ -5,8 +5,8 @@ export function deal(ids, rnd = Math.random) {
   const d = shuffle(ids, rnd), r = Object.fromEntries(ids.map((id) => [id, "town"]));
   r[d[0]] = "imp"; r[d[1]] = "det"; if (ids.length >= 5) r[d[2]] = "guard"; return r;
 }
-// The impostor kills and the bodyguard protects every night; the detective checks on nights 2, 4, 6…
-export const power = (role, night) => (role === "imp" ? "kill" : role === "guard" ? "guard" : role === "det" && night % 2 === 0 ? "check" : null);
+// The impostor kills and the bodyguard protects every night; the detective checks on nights 3, 6, 9…
+export const power = (role, night) => (role === "imp" ? "kill" : role === "guard" ? "guard" : role === "det" && night % 3 === 0 ? "check" : null);
 export const nightTargets = (id, role, night, alive, lastGuard) => (power(role, night) === "guard" ? alive.filter((x) => x !== lastGuard) : alive.filter((x) => x !== id));
 export function resolveNight(roles, night, alive, picks) {
   const by = (role) => alive.find((id) => roles[id] === role), pick = (role) => (power(role, night) && picks[by(role)]) || null;

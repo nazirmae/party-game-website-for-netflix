@@ -1,14 +1,14 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { deal, power, nightTargets, resolveNight, tally, badClue, guessed } from "../public/carnage-rules.js"; import { CATEGORIES, HINTS } from "../public/carnage-words.js"; import { handle } from "../lib/core.mjs";
-test("impostor kills every night, detective checks on 2, 4, 6", () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => power("det", n)), [null, "check", null, "check", null, "check"]);
+test("impostor kills every night, detective checks on 3, 6, 9", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => power("det", n)), [null, null, "check", null, null, "check"]);
   for (let n = 1; n < 9; n++) assert.equal(power("imp", n), "kill");
 });
 test("nights", () => {
   const roles = { a: "imp", b: "det", c: "guard", d: "town" }, all = ["a", "b", "c", "d"];
   assert.deepEqual(resolveNight(roles, 1, all, { a: "d", b: "a", c: "b" }), { dead: "d", saved: null, check: null, guarded: "b" });
-  assert.deepEqual(resolveNight(roles, 2, all, { a: "d", b: "a", c: "d" }), { dead: null, saved: "d", check: { id: "a", yes: true }, guarded: "d" });
-  assert.equal(resolveNight(roles, 2, all, { a: "b", b: "a" }).check, null);
+  assert.deepEqual(resolveNight(roles, 3, all, { a: "d", b: "a", c: "d" }), { dead: null, saved: "d", check: { id: "a", yes: true }, guarded: "d" });
+  assert.equal(resolveNight(roles, 3, all, { a: "b", b: "a" }).check, null);
   assert.equal(resolveNight(roles, 3, all, {}).dead, null);
   assert.deepEqual(nightTargets("c", "guard", 2, all, "d"), ["a", "b", "c"]); assert.deepEqual(nightTargets("a", "imp", 2, all), ["b", "c", "d"]);
 });
