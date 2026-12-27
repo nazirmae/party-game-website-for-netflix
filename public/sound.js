@@ -16,6 +16,8 @@ function noise(at, len, vol, freq) {
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol; s.connect(f).connect(g).connect(master); s.start(at);
 }
 const FX = {
+  drum: (n) => { for (let i = 0; i < 30; i++) note(i % 2 ? 98 : 110, n + i * 0.085, 0.09, "square", 0.03 + i * 0.004); }, turn: (n) => [440, 587].forEach((f, i) => note(f, n + i * 0.12, 0.2)), trap: (n) => { note(700, n, 0.9, "sine", 0.25, 90); noise(n + 0.85, 0.3, 0.7, 500); },
+  night: (n) => [330, 247, 196].forEach((f, i) => note(f, n + i * 0.45, 1.1, "sine", 0.2)), morning: (n) => [392, 523, 659, 784].forEach((f, i) => note(f, n + i * 0.18, 0.5, "sine", 0.2)),
   join: (n) => [523, 659, 784].forEach((f, i) => note(f, n + i * 0.07, 0.18)), tap: (n) => note(660, n, 0.08, "square", 0.06), lock: (n) => { note(392, n, 0.1); note(587, n + 0.08, 0.2); },
   tick: (n) => note(1100, n, 0.05, "square", 0.08), horn: (n) => [220, 277, 330].forEach((f) => note(f, n, 0.8, "sawtooth", 0.07)),
   coin: (n) => [988, 1319, 1568, 2093].forEach((f, i) => note(f, n + i * 0.06, 0.25, "triangle", 0.16)), split: (n) => [784, 988].forEach((f, i) => note(f, n + i * 0.1, 0.25)),
@@ -30,6 +32,8 @@ const M = "D4 F4 A4 D5 - A4 C5 A4 F4 G4 - - E4 G4 C5 E5 - C5 D5 A4 F4 A4 - - D4 
 const B = ["D3", "F3", "C3", "D3", "D3", "A2", "C3", "D3"], S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const hz = (s) => 440 * 2 ** ((S[s[0]] + (+s[1] + 1) * 12 - 69) / 12);
 const TUNES = {
+  // Original masked-ball waltz in A minor for El Farsante.
+  farsante: { m: "A4 - C5 E5 - C5 B4 - G4 E4 - - A4 - C5 F5 - E5 D5 - - B4 - - G4 - B4 D5 - B4 C5 - A4 E4 - - F4 - A4 G#4 - B4 A4 - - - - -".replace("G#4", "E4").split(" "), b: ["A2", "E2", "A2", "D3", "G2", "A2", "D3", "A2"], bar: 6, step: 0.17 },
   // Original slow lullaby-like loop for the Grand Heist puzzles.
   calm: { m: "C4 - - - E4 - - - G4 - - - E4 - - - A4 - - - G4 - - - E4 - - - - - - -".split(" "), b: ["C3", "E3", "F3", "C3"], bar: 8, step: 0.24 },
   // Original calypso hop in F for Last One Standing.

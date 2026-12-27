@@ -36,7 +36,7 @@ export function createKit(app, room, cfg) {
   K.admit = () => {
     let n = 0; const here = new Set(K.slots.map((s) => s.id)); G.players = G.players.filter((p) => p.bot || here.has(p.id));
     for (const s of K.slots) if (!K.P(s.id) && !G.gone.includes(s.id)) {
-      if (G.players.length >= 8) { const b = G.players.findIndex((p) => p.bot); if (b < 0) break; G.players.splice(b, 1); }
+      if (G.players.length >= (cfg.max ?? 8)) { const b = G.players.findIndex((p) => p.bot); if (b < 0) break; G.players.splice(b, 1); }
       add({ id: s.id, slot: s.slot, name: s.name, av: s.av }); n++;
     }
     return n;

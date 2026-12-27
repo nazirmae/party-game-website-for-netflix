@@ -1,4 +1,4 @@
-export const COLORS = ["#ff5a4d", "#ffc52e", "#35c78a", "#4aa8ff", "#c58bff", "#ff8fc4", "#ff9636", "#d9f05a"];
+export const COLORS = ["#ff5a4d", "#ffc52e", "#35c78a", "#4aa8ff", "#c58bff", "#ff8fc4", "#ff9636", "#d9f05a", "#7fe3e6", "#d2a679"];
 export const AVATARS = ["🦜", "🐙", "🦀", "🐵", "💀", "🦈", "🐢", "🐳", "🦑", "🐸", "🦊", "🐼"];
 // Two people with the same animal would be impossible to tell apart: the second one gets a free one.
 export const freeAv = (av, players) => (players.some((p) => p.av === av) ? AVATARS.find((a) => !players.some((p) => p.av === a)) ?? av : av);
