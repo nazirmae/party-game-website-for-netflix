@@ -1,9 +1,9 @@
 // The shelf: every game, how it looks on the menu, and the picker that swaps games without anybody joining again.
-import { t, list } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { ship, manor, minds } from "./art.js"; import { arena } from "./last-art.js"; import { trio } from "./heist-art.js"; import { fibber } from "./tale-art.js"; import { ball } from "./cast.js"; import { SOLO } from "./site.js";
+import { t, list } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { ship, manor, minds } from "./art.js"; import { arena } from "./last-art.js"; import { trio } from "./heist-art.js"; import { fibber } from "./tale-art.js"; import { globe } from "./debt-art.js"; import { ball } from "./cast.js"; import { SOLO } from "./site.js";
 export const SHELF = [
   { id: "farsante", min: 3, max: 10, color: "#7a45cf", art: ball, skin: "masked" },
   { id: "heist", min: 2, color: "#22b573", art: trio, skin: "sneaky" }, { id: "brain", min: 3, color: "#ffd23f", art: minds, skin: "pinky" }, { id: "last", min: 2, color: "#ff8552", art: arena, skin: "tidal" },
-  { id: "tale", min: 3, color: "#ff8fc4", art: fibber, skin: "fibby" },
+  { id: "tale", min: 3, color: "#ff8fc4", art: fibber, skin: "fibby" }, { id: "debt", min: 2, max: 6, color: "#e8b33c", art: globe, skin: "debty" },
   { id: "pirates", min: 2, color: "#4aa8ff", art: () => ship("#ff5a4d", "💀") }, { id: "carnage", min: 4, color: "#6d5ce8", art: manor },
 ];
 export const shelf = (id) => SHELF.find((g) => g.id === id);

@@ -1,8 +1,8 @@
 import { t, getLang, setLang } from "./i18n.js"; import { $, $$, api, saved, esc, AVATARS } from "./util.js";
-import { SOLO } from "./site.js"; import { SHELF, shelf, card, dress } from "./games.js"; import { runBrain } from "./brain.js"; import { runHeist } from "./heist.js"; import { runLast } from "./last.js"; import { runTale } from "./tale.js"; import { runFarsante } from "./farsante.js"; import { runHost } from "./host.js"; import { runCarnage } from "./carnage.js"; import { runPhone } from "./phone.js"; import * as snd from "./sound.js";
+import { SOLO } from "./site.js"; import { SHELF, shelf, card, dress } from "./games.js"; import { runBrain } from "./brain.js"; import { runHeist } from "./heist.js"; import { runLast } from "./last.js"; import { runTale } from "./tale.js"; import { runDebt } from "./debt.js"; import { runFarsante } from "./farsante.js"; import { runHost } from "./host.js"; import { runCarnage } from "./carnage.js"; import { runPhone } from "./phone.js"; import * as snd from "./sound.js";
 const app = $("#app"), room = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
-const GAMES = { pirates: runHost, carnage: runCarnage, brain: runBrain, heist: runHeist, last: runLast, tale: runTale, farsante: runFarsante };
+const GAMES = { pirates: runHost, carnage: runCarnage, brain: runBrain, heist: runHeist, last: runLast, tale: runTale, debt: runDebt, farsante: runFarsante };
 const FRAME = { brain: "minds", heist: "rac", last: "arena", tale: "rac" }[SOLO];
 export const launch = (name, r) => { dress(name); GAMES[name](app, r); };
 export function home() {

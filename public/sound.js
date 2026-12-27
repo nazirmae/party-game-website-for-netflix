@@ -46,6 +46,8 @@ const TUNES = {
   // Original two-beat bounce in A minor for Hot Potato.
   // Original sneaky music-hall strut in D minor for Tall Tales.
   tale: { m: "D4 - F4 - A4 - G4 F4 E4 - - G4 - - - - C4 - E4 - G4 - F4 E4 F4 - - D4 - - - -".split(" "), b: ["D3", "A2", "C3", "E3", "C3", "G2", "D3", "A2"], bar: 4, step: 0.17 },
+  // Original easygoing cumbia in A minor for Norte y Sur.
+  debt: { m: "A3 - C4 E4 - C4 E4 - A4 - G4 E4 - - D4 - F4 A4 - F4 D4 - E4 - D4 C4 - B3 - - - -".split(" "), b: ["A2", "E2", "A2", "E2", "D3", "A2", "E2", "E3"], bar: 4, step: 0.17 },
   // Original slow creep for Carnage.
   carnage: { m: "E4 - - - F4 - - - E4 - B3 - C4 - - - E4 - - - G4 - F4 - E4 - - - - - - -".split(" "), b: ["E2", "F2", "A2", "B2"], bar: 8, step: 0.26 },
   potato: { m: "A4 - C5 A4 E5 - C5 - B4 - D5 B4 F5 - D5 - A4 C5 E5 A5 G5 E5 C5 - B4 D5 G4 B4 A4 - A4 -".split(" "), b: ["A2", "A2", "D3", "D3", "A2", "C3", "G2", "A2"], bar: 4, step: 0.15 },

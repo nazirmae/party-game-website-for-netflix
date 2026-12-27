@@ -1,3 +1,4 @@
+import { FACTS2 } from "./tale-more.js";
 // True facts with one hole. Each line: sentence | truth/other ways to say it | made-up answers, English then Spanish.
 const RAW = `
 The national animal of Scotland is the ___.|unicorn|sheep,dragon,hedgehog|El animal nacional de Escocia es el ___.|unicornio|borrego,dragón,erizo
@@ -70,5 +71,5 @@ Olympic gold medals are mostly made of ___.|silver|gold-plated wood,bronze,melte
 The first basketball hoop was a basket for ___.|peaches/peach/fruit|laundry,a dog,eggs|El primer aro de baloncesto era una canasta de ___.|duraznos/melocotones/fruta|ropa sucia,pan,huevos
 The smallest bird in the world lives in ___.|Cuba|Iceland,Japan,Egypt|El pájaro más pequeño del mundo vive en ___.|Cuba|Islandia,Japón,Egipto`;
 const make = (q, a, d) => ({ q, a: a.split("/")[0], also: a.split("/"), d: d.split(",") });
-const rows = RAW.trim().split("\n").map((l) => l.split("|"));
+const rows = (RAW.trim() + "\n" + FACTS2.trim()).split("\n").map((l) => l.split("|"));
 export const FACTS = { en: rows.map((r, id) => ({ id, ...make(r[0], r[1], r[2]) })), es: rows.map((r, id) => ({ id, ...make(r[3], r[4], r[5]) })) };
