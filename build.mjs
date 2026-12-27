@@ -2,7 +2,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 const SITES = {
   "same-brain": ["Same Brain · Mismo Cerebro", "Think like your friends. A party game for 3 to 8 players with phones as controllers.", "🧠", "#ffd23f"],
-  "heist-crew": ["Heist Crew · El Gran Robo", "Rob a bank together by shouting at each other. A party game for 2 to 8 players with phones as controllers.", "🦝", "#22b573"],
+  "heist-crew": ["Grand Heist · El Gran Robo", "Five places, lots of locks, one crew. Solve the puzzles together. A party game for 2 to 8 players with phones as controllers.", "🦝", "#22b573"],
   "last-one-standing": ["Last One Standing · El Último en Pie", "Quick challenges, three hearts and one hungry shark. A party game for 2 to 8 players with phones as controllers.", "🦈", "#ff8552"],
 };
 const mine = Object.entries(SITES).find(([k]) => (process.env.SITE_NAME ?? "").startsWith(k))?.[1];

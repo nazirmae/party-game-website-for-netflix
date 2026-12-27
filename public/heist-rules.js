@@ -1,25 +1,92 @@
-// Pure rules for Heist Crew: no screen, no network.
+// Pure rules for Heist Crew: no screen, no network. A place has locks, a lock has steps, a step is one puzzle.
 import { shuffle } from "./rules.js";
-export const ROOMS = 4, GRACE = 1200, WARN = 2600, HOLD = 3500, DUCK = 7000;
-// Level 1 is meant for anybody who can shout: lots of time, lots of chances, and help when stuck.
-export const LEVELS = {
-  1: { ms: 24000, each: [3, 3, 4, 4], spare: 8, keys: 3, name: 0.4, glow: 0.65, wrong: 0 },
-  2: { ms: 16000, each: [4, 4, 5, 5], spare: 6, keys: 4, name: 0.6, glow: 9, wrong: 5 },
-  3: { ms: 11500, each: [4, 5, 6, 6], spare: 4, keys: 4, name: 9, glow: 9, wrong: 3 },
-};
-export const goal = (room, crew, level) => 2 + crew * LEVELS[level].each[room - 1];
-export const windowMs = (room, level) => Math.round(LEVELS[level].ms * [1, 0.95, 0.9, 0.85][room - 1]);
-export const chances = (crew, level) => LEVELS[level].spare + crew;
-export const surpriseAt = (room) => [null, 0.5, null, 0.45][room - 1];
-// Every phone gets different pictures. With a big crew everyone gets three.
-export function deal(ids, icons, level, rnd = Math.random) {
-  const n = Math.min(LEVELS[level].keys, Math.floor(icons.length / ids.length)), bag = shuffle(icons, rnd); return Object.fromEntries(ids.map((id, i) => [id, bag.slice(i * n, i * n + n)]));
+export const GRACE = 1200, WARN = 2600, HOLD = 3500, DUCK = 8000;
+export const WIRES = ["red", "blue", "green", "yellow", "purple", "orange"], SIGNS = ["⭐", "🌙", "❤️", "🍀", "🔔", "⚡"], DIALS = ["🦁", "🐸", "🐙", "🦉", "🐝", "🐢", "🦊", "🐼"];
+// Each lock: its drawing, then the puzzles that open it, in order.
+export const MAPS = [
+  { id: "store", icon: "🏪", pay: 100, prize: "🍟", locks: [["🚪", "common", "order"], ["📹", "wires"], ["💵", "scale", "code"]] },
+  { id: "mart", icon: "🛒", pay: 1000, prize: "📺", locks: [["🛒", "memory", "order"], ["🧸", "maze"], ["🎮", "common", "dials"], ["📺", "scale", "wires", "code"]] },
+  { id: "bank", icon: "🏦", pay: 10000, prize: "💰", locks: [["🚪", "order", "wires"], ["🚨", "maze"], ["🗄️", "dials", "memory"], ["🏦", "common", "scale", "code"]] },
+  { id: "mafia", icon: "🎩", pay: 25000, prize: "💍", locks: [["🐕", "maze"], ["🚪", "common", "order"], ["🎹", "memory", "dials"], ["🖼️", "scale", "wires"], ["💍", "order", "common", "code"]] },
+  { id: "castro", icon: "🌴", pay: 50000, prize: "🏆", locks: [["🌴", "order", "maze"], ["📻", "memory", "wires"], ["🚗", "scale", "dials"], ["🕳️", "common", "maze"], ["🏆", "wires", "order", "code"]] },
+];
+export const KINDS = ["order", "memory", "wires", "code", "dials", "scale", "common", "maze"];
+const int = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
+// Hands things out one by one. If there are more people than things, some people get a copy.
+const share = (things, ids) => { const out = Object.fromEntries(ids.map((id) => [id, []])); for (let i = 0; i < Math.max(things.length, ids.length); i++) out[ids[i % ids.length]].push(things[i % things.length]); return out; };
+
+// ids: who is playing. nth: how many puzzles came before, so the special jobs go around. hard: 0 (little store) to 4.
+export function make(kind, ids, nth, hard, icons, rnd = Math.random) {
+  const P = ids.length, boss = ids[nth % P], rest = ids.filter((id) => id !== boss), s = { kind, at: 0, help: 0, done: false };
+  if (kind === "order" || kind === "memory") {
+    const n = kind === "order" ? Math.max(P, 3 + Math.ceil(hard / 2)) : Math.max(Math.min(P, 6), 3 + Math.floor(hard / 2)), bag = shuffle(icons.filter((k) => !WIRES.includes(k)), rnd), who = shuffle(ids, rnd), size = Math.max(3, Math.ceil(n / P)), keys = Object.fromEntries(ids.map((id) => [id, []])), clues = Object.fromEntries(ids.map((id) => [id, []]));
+    s.seq = bag.splice(0, n); s.seq.forEach((k, i) => { keys[who[i % P]].push(k); clues[who[(i + 1) % P]].push({ p: i + 1, k }); });
+    for (const id of ids) keys[id] = shuffle([...keys[id], ...bag.splice(0, size - keys[id].length)], rnd);
+    s.keys = keys; if (kind === "order") s.clues = Object.fromEntries(ids.map((id) => [id, shuffle(clues[id], rnd)]));
+  } else if (kind === "wires") {
+    const n = Math.min(6, 4 + Math.floor(hard / 2)); s.seq = shuffle(WIRES, rnd).slice(0, n); s.wires = shuffle(s.seq, rnd); s.boss = boss;
+    s.clues = share(shuffle(s.seq.slice(1).map((b, i) => ({ a: s.seq[i], b })), rnd), rest);
+  } else if (kind === "code") {
+    const n = hard < 2 ? 3 : 4; s.boss = boss; s.code = Array.from({ length: n }, () => int(rnd, 1, 9)); s.tries = null;
+    s.clues = share(shuffle(s.code.map((d, i) => (i && s.code[i - 1] !== d && rnd() < 0.3 + hard * 0.12 ? { p: i + 1, q: i, diff: d - s.code[i - 1] } : { p: i + 1, d })), rnd), rest);
+  } else if (kind === "dials") {
+    const each = P < 4 ? 2 : 1, names = shuffle(DIALS, rnd).slice(0, P * each); s.mine = Object.fromEntries(ids.map((id, i) => [id, names.slice(i * each, i * each + each)]));
+    s.goal = Object.fromEntries(names.map((l) => [l, int(rnd, 0, SIGNS.length - 1)])); s.val = Object.fromEntries(ids.map((id) => [id, s.mine[id].map((l) => (s.goal[l] + int(rnd, 1, SIGNS.length - 1)) % SIGNS.length).join("")]));
+    s.clues = Object.fromEntries(ids.map((id, i) => [id, s.mine[ids[(i + 1) % P]].map((l) => ({ l, s: s.goal[l] }))]));
+  } else if (kind === "scale") {
+    const bag = shuffle(icons.filter((k) => !WIRES.includes(k)), rnd); s.items = Object.fromEntries(ids.map((id) => [id, bag.splice(0, 3).map((k) => ({ k, w: int(rnd, 1, 5 + hard) }))]));
+    const pick = ids.map((id) => { const m = int(rnd, 1, 6); return [id, m]; }); s.goal = pick.reduce((t, [id, m]) => t + s.items[id].reduce((x, it, i) => x + (m >> i & 1 ? it.w : 0), 0), 0); s.used = pick.reduce((t, [, m]) => t + (m & 1) + (m >> 1 & 1) + (m >> 2 & 1), 0); s.val = Object.fromEntries(ids.map((id) => [id, "000"]));
+  } else if (kind === "common") {
+    const m = Math.min(8, 5 + Math.ceil(hard / 2)), bag = shuffle(icons.filter((k) => !WIRES.includes(k)), rnd), M = Math.max(m + 3, 2 * (m - 1)); s.goal = bag[0]; const pool = bag.slice(1, M + 1);
+    // Every wrong picture is missing from at least one phone.
+    s.cells = Object.fromEntries(ids.map((id, i) => [id, shuffle([s.goal, ...shuffle(pool.filter((_, j) => j % P !== i), rnd).slice(0, m - 1)], rnd)])); s.val = Object.fromEntries(ids.map((id) => [id, ""]));
+  } else if (kind === "maze") {
+    const w = 5 + (hard > 1 ? 1 : 0) + (hard > 3 ? 1 : 0), h = 4 + (hard > 2 ? 1 : 0), path = new Set([0]); let x = 0, y = 0;
+    while (x < w - 1 || y < h - 1) { if (y === h - 1 || (x < w - 1 && rnd() < 0.5)) x++; else y++; path.add(y * w + x); }
+    // Mirrored half of the time, so the way out isn't always down and to the right.
+    const flip = rnd() < 0.5, turn = (c) => (flip ? Math.floor(c / w) * w + (w - 1 - (c % w)) : c), free = shuffle(Array.from({ length: w * h }, (_, i) => i).filter((c) => !path.has(c)), rnd), traps = free.slice(0, Math.round(free.length * 0.75)).map(turn);
+    const who = [boss, ...rest], jobs = P < 3 ? ["udlr"] : P < 5 ? ["ud", "lr"] : ["u", "d", "l", "r"], maps = who.slice(jobs.length);
+    Object.assign(s, { w, h, start: turn(0), pos: turn(0), goal: turn(w * h - 1), traps, seen: [], moves: Object.fromEntries(jobs.map((j, i) => [who[i], j])), maps: Object.fromEntries(maps.map((id, i) => [id, traps.filter((_, j) => j % maps.length === i)])) });
+  }
+  return s;
 }
-// Always a picture on someone else's phone, and never one that's already being asked for.
-export function order(to, panels, busy, hands, rnd = Math.random) {
-  const free = (ids) => ids.flatMap((id) => panels[id].map((_, i) => ({ who: id, i }))).filter((c) => !busy.some((b) => b.who === c.who && b.i === c.i)), theirs = free(hands.filter((id) => id !== to)), pool = theirs.length ? theirs : free(hands);
-  if (!pool.length) return null; const who = shuffle([...new Set(pool.map((c) => c.who))], rnd)[0]; return shuffle(pool.filter((c) => c.who === who), rnd)[0];
+// One tap from one phone. Tells what happened: good, bad, again, done or null.
+export function tap(s, id, ch) {
+  if (s.done) return null; const step = (ok) => { if (!ok) return "bad"; s.at++; if (s.at >= s.seq.length) s.done = true; return s.done ? "done" : "good"; };
+  if (s.kind === "memory" && ch === "r") return "again";
+  if (s.kind === "order" || s.kind === "memory") { const k = s.keys[id]?.[+ch]; return !k || s.seq.indexOf(k) >= 0 && s.seq.indexOf(k) < s.at ? null : step(k === s.seq[s.at]); }
+  if (s.kind === "wires") { const k = id === s.boss && s.wires[+ch]; return !k || s.seq.indexOf(k) < s.at ? null : step(k === s.seq[s.at]); }
+  if (s.kind === "maze") {
+    if (!s.moves[id]?.includes(ch)) return null; const x = s.pos % s.w + (ch === "r") - (ch === "l"), y = Math.floor(s.pos / s.w) + (ch === "d") - (ch === "u"); if (x < 0 || y < 0 || x >= s.w || y >= s.h) return null;
+    const to = y * s.w + x; if (s.traps.includes(to)) { if (!s.seen.includes(to)) s.seen.push(to); s.pos = s.start; return "bad"; } s.pos = to; s.done = to === s.goal; return s.done ? "done" : "good";
+  }
+  return null;
 }
-// "3.0.2.1.7.12": how often each picture was tapped, last surprise answered, taps during a freeze.
-export function parse(say) { const n = String(say).split(".").map(Number); return n.length === 6 && n.every((x) => Number.isInteger(x) && x >= 0) ? { vals: n.slice(0, 4), duck: n[4], touch: n[5] } : null; }
-export const pay = (room, frac) => Math.round((500 * room * (1 + Math.max(0, frac))) / 100) * 100;
+export function tryCode(s, id, text) { if (s.done || s.kind !== "code" || id !== s.boss || !/^\d+$/.test(text) || text.length !== s.code.length) return null; s.tries = text; s.done = text === s.code.join(""); return s.done ? "done" : "bad"; }
+// Dials, weights and picks: the phone sends how it stands now.
+export function set(s, id, v) {
+  if (s.done || s.val?.[id] === undefined || s.val[id] === v) return null; const all = () => Object.keys(s.val);
+  if (s.kind === "dials") { if (v.length !== s.mine[id].length || !/^[0-5]+$/.test(v)) return null; s.val[id] = v; s.done = rightDials(s) === Object.keys(s.goal).length; return s.done ? "done" : "good"; }
+  if (s.kind === "scale") { if (!/^[01]{3}$/.test(v)) return null; s.val[id] = v; s.done = total(s) === s.goal; return s.done ? "done" : "good"; }
+  if (s.kind === "common") { if (v !== "" && !s.cells[id][+v]) return null; s.val[id] = v; if (all().some((x) => s.val[x] === "")) return "good"; s.done = all().every((x) => s.cells[x][+s.val[x]] === s.goal); return s.done ? "done" : "bad"; }
+  return null;
+}
+export const total = (s) => Object.entries(s.val).reduce((t, [id, v]) => t + s.items[id].reduce((x, it, i) => x + (v[i] === "1" ? it.w : 0), 0), 0);
+export const rightDials = (s) => Object.entries(s.mine).reduce((t, [id, l]) => t + l.filter((n, i) => +s.val[id][i] === s.goal[n]).length, 0);
+export const isTap = (kind) => ["order", "memory", "wires", "maze", "code"].includes(kind);
+// First ask shows something useful on the big screen, the second one opens it.
+export function help(s) { s.help++; if (s.help > 1) s.done = true; return s.done; }
+// Only what this phone needs to draw.
+export function view(s, id) {
+  const ok = (k) => { const i = s.seq.indexOf(k); return i >= 0 && i < s.at; };
+  if (s.kind === "order" || s.kind === "memory") return { clues: (s.clues?.[id] ?? []).map((c) => ({ ...c, ok: c.p <= s.at })), keys: s.keys[id].map((k) => ({ k, ok: ok(k) })) };
+  if (s.kind === "wires") return { clues: (s.clues[id] ?? []).map((c) => ({ ...c, ok: ok(c.b) })), wires: id === s.boss ? s.wires.map((k) => ({ k, ok: ok(k) })) : null };
+  if (s.kind === "code") return { clues: s.clues[id] ?? [], pad: id === s.boss ? s.code.length : 0 };
+  if (s.kind === "dials") return { clues: s.clues[id], mine: s.mine[id], val: s.val[id] };
+  if (s.kind === "scale") return { items: s.items[id], val: s.val[id] };
+  if (s.kind === "common") return { cells: s.cells[id], val: s.val[id] };
+  return { w: s.w, h: s.h, pos: s.pos, goal: s.goal, traps: s.maps[id] ?? null, part: Object.keys(s.maps).length > 1, moves: s.moves[id] ?? "" };
+}
+// "12:0312": twelve taps so far, and the latest of them. Values are sent as they are.
+export function fresh(say, got) { const m = /^(\d{1,5}):([\w]*)$/.exec(String(say)); if (!m || +m[1] <= got) return null; return { count: +m[1], taps: m[2].slice(-Math.min(m[2].length, +m[1] - got)) }; }
+export const stars = (oops, steps) => (oops <= Math.ceil(steps / 2) ? 3 : oops <= steps * 2 ? 2 : 1);

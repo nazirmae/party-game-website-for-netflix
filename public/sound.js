@@ -30,6 +30,8 @@ const M = "D4 F4 A4 D5 - A4 C5 A4 F4 G4 - - E4 G4 C5 E5 - C5 D5 A4 F4 A4 - - D4 
 const B = ["D3", "F3", "C3", "D3", "D3", "A2", "C3", "D3"], S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const hz = (s) => 440 * 2 ** ((S[s[0]] + (+s[1] + 1) * 12 - 69) / 12);
 const TUNES = {
+  // Original slow lullaby-like loop for the Grand Heist puzzles.
+  calm: { m: "C4 - - - E4 - - - G4 - - - E4 - - - A4 - - - G4 - - - E4 - - - - - - -".split(" "), b: ["C3", "E3", "F3", "C3"], bar: 8, step: 0.24 },
   // Original calypso hop in F for Last One Standing.
   last: { m: "F4 - A4 C5 - A4 C5 - D5 - C5 A4 - G4 F4 - G4 - B4 D5 - B4 D5 - E5 - D5 C5 - G4 E4 -".split(" "), b: ["F2", "F2", "D3", "D3", "G2", "G2", "C3", "C3"], bar: 4, step: 0.14 },
   // Original tiptoe in A minor for Heist Crew.
