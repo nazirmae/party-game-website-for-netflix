@@ -1,6 +1,6 @@
 // Texts for The Court Case. Keys start with j_ .
 export const COURT_EN = {
-  court: "The Court Case", court_d: "You are the jury. Share your clues, find the liar, decide together.",
+  court: "The Court Case", court_d: "You are the jury. Find the liar and decide together.",
   j_how1: "You're the jury. Every case has 5 rounds of evidence.", j_how2: "Your phone gets clues nobody else can see. Talk!", j_how3: "Everybody must agree. Solve it by round 3 and win help.", j_how4: "Cases get harder. Sometimes a juror is bribed…",
   j_len: "Cases", j_lv: "Level {n}", j_lv1: "Easy", j_lv2: "Medium", j_lv3: "Hard", j_lv4: "Extremely hard", j_lv5: "Impossible", j_case: "Case {a} of {b}", j_round: "Round {n} of 5",
   j_rise: "All rise!", j_charge: "The case", j_read: "{a}, read it out loud!", j_ready: "Ready", j_people: "Who's who", j_hunch: "First hunch: tap on your phone", j_hunch2: "What's your first hunch?", j_hunch3: "Secret, and just for points. You can change your mind later.",
@@ -15,7 +15,7 @@ export const COURT_EN = {
   j_end: "{a} of {b} cases solved", j_best: "Best detective: {a}", j_bests: "Best detectives: {a}", j_next: "If you play again, you continue at level {n}", j_pts: "{n} points", j_tv: "Look at the big screen!", j_sent: "Got it!",
 };
 export const COURT_ES = {
-  court: "El Juicio", court_d: "Ustedes son el jurado. Compartan pistas, descubran al mentiroso y decidan juntos.",
+  court: "El Juicio", court_d: "Son el jurado. Descubran al mentiroso y decidan juntos.",
   j_how1: "Son el jurado. Cada caso tiene 5 rondas de evidencia.", j_how2: "Tu celular recibe pistas que nadie más ve. ¡Hablen!", j_how3: "Todos deben estar de acuerdo. Si aciertan antes de la ronda 4, ganan ayudas.", j_how4: "Cada caso es más difícil. A veces sobornan a un jurado…",
   j_len: "Casos", j_lv: "Nivel {n}", j_lv1: "Fácil", j_lv2: "Medio", j_lv3: "Difícil", j_lv4: "Extremadamente difícil", j_lv5: "Imposible", j_case: "Caso {a} de {b}", j_round: "Ronda {n} de 5",
   j_rise: "¡Todos de pie!", j_charge: "El caso", j_read: "¡{a}, léelo en voz alta!", j_ready: "Listo", j_people: "Quién es quién", j_hunch: "Primera corazonada: elige en tu celular", j_hunch2: "¿Cuál es tu primera corazonada?", j_hunch3: "Es secreta y solo da puntos. Después puedes cambiar de opinión.",

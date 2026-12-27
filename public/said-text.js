@@ -1,6 +1,6 @@
 // 100 Latinos Said: every word on screen, in both languages.
 export const SAID_EN = {
-  said: "100 Latinos Said", said_d: "Two teams. Guess the most popular answers before you get three chanclas.",
+  said: "100 Latinos Said", said_d: "Guess the popular answers before three chanclas.",
   y_how1: "Two teams, picked by luck.", y_how2: "Guess what most people would answer. The more popular, the more points.", y_how3: "Three wrong answers (chanclas!) and the other team can steal it all.", y_how4: "The winning team plays for the jackpot.",
   y_goal: "Points to win", y_round: "Round {n}", y_x1: "Normal points", y_x2: "DOUBLE points!", y_x3: "TRIPLE points!", y_t0: "Team Mango", y_t1: "Team Chile", y_vs: "And the teams are…", y_first: "First to {n} points plays for the jackpot",
   y_face: "Face-off!", y_face2: "{a} vs {b}: write fast!", y_faceq: "Write the most popular answer. If you tie, the faster one wins.", y_nobody: "Nobody got it! Next two players!", y_forced: "Still nobody! {t} plays it.", y_wins: "{a} wins the face-off!",
@@ -15,7 +15,7 @@ export const SAID_EN = {
   y_champ: "{t} wins!", y_jack: "And they got the JACKPOT!", y_nojack: "No jackpot this time ({n} of {g})", y_mvp: "Star of the night: {a} ({n} points)", y_pts: "{n} points", y_lose: "Your team lost… this time", y_made: "The points are made up by the game, not a real survey.",
 };
 export const SAID_ES = {
-  said: "Dicen 100 Latinos", said_d: "Dos equipos. Adivinen las respuestas más populares antes de las tres chanclas.",
+  said: "Dicen 100 Latinos", said_d: "Adivinen lo más popular antes de las tres chanclas.",
   y_how1: "Dos equipos, a la suerte.", y_how2: "Adivinen qué respondería la mayoría. Más popular, más puntos.", y_how3: "Tres errores (¡chanclas!) y el otro equipo puede robarse todo.", y_how4: "El equipo que gana juega por el premio mayor.",
   y_goal: "Puntos para ganar", y_round: "Ronda {n}", y_x1: "Puntos normales", y_x2: "¡Puntos DOBLES!", y_x3: "¡Puntos TRIPLES!", y_t0: "Equipo Mango", y_t1: "Equipo Chile", y_vs: "Y los equipos son…", y_first: "El primero en llegar a {n} puntos juega por el premio mayor",
   y_face: "¡Duelo!", y_face2: "{a} contra {b}: ¡a escribir!", y_faceq: "Escribe la respuesta más popular. Si empatan, gana quien fue más rápido.", y_nobody: "¡Nadie le atinó! ¡Los siguientes dos!", y_forced: "¡Y nadie! Le toca a {t}.", y_wins: "¡{a} gana el duelo!",

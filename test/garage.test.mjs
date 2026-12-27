@@ -1,0 +1,23 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs";
+import { ALL, BOXES, CATS, LABELS, OWNERS, thing, ICON } from "../public/garage-stuff.js"; import * as R from "../public/garage-rules.js"; import { GARAGE_EN, GARAGE_ES, SHOUTS } from "../public/garage-text.js"; import { seller, carton, garageCard } from "../public/garage-art.js";
+const pair = (s) => { const p = s.split("|"); assert.equal(p.length, 2, s); assert(p.every((x) => x.trim() && x.length < 75), s); };
+test("everything in the garages is complete, in both languages", () => {
+  assert(ALL.length >= 120 && BOXES.length >= 24 && OWNERS.length >= 24); for (const c of CATS) { assert(ALL.filter((x) => x.cat === c).length >= 20); assert(OWNERS.filter((o) => o[0] === c).length >= 4); assert(ICON[c]); }
+  for (const x of [...ALL, ...BOXES]) { assert(x.e && x.o.length); pair(x.n); x.o.forEach((o) => { pair(o.t); assert(Number.isInteger(o.v)); }); assert.equal(thing(x.id), x); } for (const x of ALL) assert(x.o[0].v > x.o[1].v, x.n); LABELS.forEach(pair); SHOUTS.forEach(pair); OWNERS.forEach((o) => { pair(o[2]); pair(o[3]); }); assert.equal(new Set([...ALL, ...BOXES].map((x) => x.n)).size, ALL.length + BOXES.length);
+});
+test("garages: full, fair and different", () => {
+  for (const tw of ["plain", "grand", ...R.TWISTS]) { let sum = 0; for (let k = 0; k < 2000; k++) { const g = R.fill(tw); assert.equal(g.it.length, tw === "grand" ? 10 : 7); assert.equal(new Set(g.it.map((x) => x.id)).size, g.it.length); assert(g.it.every((x) => thing(x.id).o[x.k] && Number.isInteger(x.v))); sum += R.worth(g); } const a = sum / 2000; assert(tw === "grand" ? a > 1800 && a < 4500 : tw === "double" ? a > 1300 && a < 3000 : a > 600 && a < 1600, tw + a); }
+  let seen = []; const all = []; for (let i = 0; i < 12; i++) { const g = R.fill("plain", seen), n = R.names(g); all.push(...n); seen = [...seen.filter((x) => !n.includes(x)), ...n].slice(-160); } assert.equal(new Set(all).size, all.length, "nothing twice in a long game"); assert.notDeepEqual(R.fill("plain"), R.fill("plain"));
+});
+test("the plan of the night", () => { for (const n of R.LENGTHS) for (let k = 0; k < 50; k++) { const p = R.plan(n); assert.equal(p.length, n); assert.equal(p[0], "plain"); assert.equal(p.at(-1), "grand"); assert(new Set(p).size >= Math.min(5, n)); } });
+test("everybody knows something, and not the same thing", () => { for (let n = 2; n <= 8; n++) for (let k = 0; k < 100; k++) { const ids = [..."abcdefgh"].slice(0, n), g = R.fill("plain"), T = R.tips(ids, g), l = Object.values(T); assert(l.every((x) => x.length === (n < 4 ? 2 : 1) && new Set(x).size === x.length && x.every((i) => g.it[i]))); if (n <= 7) assert.equal(new Set(l.flat()).size, l.flat().length); } });
+test("bidding", () => {
+  assert.deepEqual(R.raises(0, 25, 150), [50, 100]); assert.deepEqual(R.raises(300, 25, 390), [325, 350]); assert.deepEqual(R.raises(300, 25, 310), []); assert(R.okBid(50, 0, 25, 50)); assert(!R.okBid(49, 0, 25, 500)); assert(!R.okBid(300, 300, 25, 500)); assert(!R.okBid(310, 300, 25, 500)); assert(!R.okBid(525, 500, 25, 510)); assert(!R.okBid(NaN, 0, 25, 500)); for (const [p, i, m] of [[0, 25, 2000], [700, 50, 5000], [100, 100, 900]]) assert(R.raises(p, i, m).every((x) => R.okBid(x, p, i, m)));
+  assert.deepEqual(R.sealed({ a: 100, b: 300, c: 0 }), { id: "b", pay: 300 }); assert.equal(R.sealed({ a: 0, b: 0 }), null); assert.equal(R.step(1), 25); assert.equal(R.step(99), 100);
+  assert.deepEqual(R.payday(["a", "b"], { a: 5, b: 9 }), { a: 400, b: 200 }); assert.deepEqual(R.payday(["a", "b"], { a: 5, b: 5 }), { a: 200, b: 200 });
+});
+test("collector prizes", () => { const a = R.awards(["a", "b"], { a: { cuba: 3, home: 1 }, b: { cuba: 3, movie: 2 } }); assert.deepEqual(a.find((x) => x.c === "cuba").ids, ["a", "b"]); assert.deepEqual(a.find((x) => x.c === "movie").ids, ["b"]); assert.deepEqual(a.find((x) => x.c === "home").ids, []); });
+test("texts and drawings", () => {
+  assert.deepEqual(Object.keys(GARAGE_EN).sort(), Object.keys(GARAGE_ES).sort()); for (const k in GARAGE_EN) assert.deepEqual([...new Set(GARAGE_EN[k].match(/\{\w\}/g))].sort(), [...new Set(GARAGE_ES[k].match(/\{\w\}/g))].sort(), k); const src = ["garage.js", "garage-phone.js"].map((f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8")).join(""); for (const [, k] of src.matchAll(/"(g_[a-z0-9_]+)"/g)) assert(k in GARAGE_EN, k);
+  for (const tw of [...R.TWISTS, "grand"]) assert(GARAGE_EN["g_" + tw] && GARAGE_EN[`g_${tw}_d`]); for (const x of [seller(), seller("shock"), carton("x", 4), garageCard()]) assert(!/undefined|NaN/.test(x));
+});
