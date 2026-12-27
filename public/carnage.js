@@ -1,11 +1,11 @@
 import { t, getLang } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import * as snd from "./sound.js"; import { createKit } from "./kit.js"; import { shuffle } from "./rules.js";
-import { CATEGORIES, HINTS, inLang } from "./carnage-words.js"; import { deal, power, nightTargets, resolveNight, tally, badClue, guessed } from "./carnage-rules.js";
+import { CATEGORIES, HINTS, inLang } from "./carnage-words.js"; import { deal, hint, power, nightTargets, resolveNight, tally, badClue, guessed } from "./carnage-rules.js";
 const { sfx } = snd, SECS = { deal: 45, night: 25, clue: 45, vote: 40, guess: 45 };
 
 export function runCarnage(app, room) {
   const K = createKit(app, room, {
     app: "carnage", min: 4, need: "c_need", how: ["ch1", "ch2", "ch3", "ch4"], others: ["pirates", "potato"], option: { key: "talk", label: "c_talk", values: [30, 60, 90] },
-    fresh: { talk: 60, at: "deal", step: 0, roles: {}, dead: {}, clues: {}, used: [], notes: [], seen: [], ans: {}, who: [] }, player: { pts: 0 },
+    fresh: { talk: 60, at: "deal", step: 0, roles: {}, dead: {}, clues: {}, used: [], tip: [], seen: [], ans: {}, who: [] }, player: { pts: 0 },
     frame, state, act, begin,
   });
   const { G, P, nm } = K; let end = 0, secs = 1, deny = {}, skip = false, dark = false;
@@ -16,10 +16,11 @@ export function runCarnage(app, room) {
     const on = G.phase !== "lobby" && G.phase !== "podium";
     return { step: G.step, secs, left: Math.max(0, end - Date.now()), who: G.who, done: Object.keys(G.ans), winner: G.phase === "podium" ? G.winner : null, imp: G.phase === "podium" ? role("imp") : null,
       players: G.players.map((p) => ({ id: p.id, name: p.name, av: p.av, col: p.col, pts: p.pts, out: !!G.dead[p.id] })),
-      ...(on ? { hands: Object.fromEntries(G.players.filter((p) => !p.bot).map(({ id }) => { const r = G.roles[id]; return [id, { role: r, word: r === "imp" ? null : word(), cat: `${CATEGORIES[G.cat].icon} ${inLang(CATEGORIES[G.cat].name, getLang())}`, notes: r === "det" ? G.notes : [], power: G.phase === "night" ? power(r, G.round) : null, to: G.dead[id] ? [] : choices(id), deny: deny[id] }]; })) } : {}) };
+      ...(on ? { hands: Object.fromEntries(G.players.filter((p) => !p.bot).map(({ id }) => { const r = G.roles[id]; return [id, { role: r, word: r === "imp" ? null : word(), cat: `${CATEGORIES[G.cat].icon} ${inLang(CATEGORIES[G.cat].name, getLang())}`, tip: r === "wit" ? G.tip : [], power: G.phase === "night" ? power(r, G.round) : null, to: G.dead[id] ? [] : choices(id), deny: deny[id] }]; })) } : {}) };
   }
   function begin() {
-    Object.assign(G, { roles: deal(G.players.map((p) => p.id)), dead: {}, clues: {}, used: [], notes: [], round: 1, lastGuard: null, winner: null, at: "deal", order: shuffle(G.players.map((p) => p.id)) });
+    Object.assign(G, { roles: deal(G.players.map((p) => p.id)), dead: {}, clues: {}, used: [], round: 1, lastGuard: null, winner: null, at: "deal", order: shuffle(G.players.map((p) => p.id)) });
+    G.tip = hint(G.roles);
     let bag = CATEGORIES.flatMap((c, i) => c.words.map((w) => [i, w])).filter(([, w]) => !G.seen.includes(w)); if (!bag.length) { G.seen = []; bag = [[0, CATEGORIES[0].words[0]]]; }
     [G.cat, G.word] = shuffle(bag)[0]; G.seen.push(G.word); show();
   }
@@ -53,7 +54,7 @@ export function runCarnage(app, room) {
     const c = choices(id);
     if (G.phase === "clue") { const h = HINTS[G.cat].map((x) => inLang(x, getLang())).filter((x) => !badClue(x, G.word, G.used, G.roles[id] === "imp")); return h.length ? shuffle(h)[0] : "hmm"; }
     if (G.phase === "guess") return inLang(shuffle(CATEGORIES[G.cat].words)[0], getLang());
-    if (G.phase === "vote") { const known = G.roles[id] === "det" && G.notes.find((n) => n.yes); return known && c.includes(known.id) ? known.id : Math.random() < 0.3 ? "skip" : shuffle(c)[0]; }
+    if (G.phase === "vote") { const tip = G.roles[id] === "wit" ? G.tip.filter((x) => c.includes(x)) : []; return tip.length ? shuffle(tip)[0] : Math.random() < 0.3 ? "skip" : shuffle(c)[0]; }
     return c.length ? shuffle(c)[0] : "ok";
   }
   async function ask(phase, who, sec, wait, least = 0) {
@@ -73,11 +74,11 @@ export function runCarnage(app, room) {
   const show = () => K.play(async (wait) => {
     frame(); snd.playMusic("carnage");
     for (;;) {
-      if (G.at === "deal") { night(true); say(t("c_deal2")); await ask("deal", alive(), SECS.deal, wait); G.at = "night"; }
+      if (G.at === "deal") { night(true); say(t("c_deal2")); await ask("deal", alive(), SECS.deal, wait); Object.assign(G, { at: "clue", i: 0, turns: null }); lull(); night(false); await wait(1200); }
       if (G.at === "night") {
         night(true); lull(); rooms(); say(""); sfx("horn"); K.show(`<div class="banner dusk"><h2>${t("c_night", { a: G.round })}</h2><p>${t("c_night2")}</p></div>`, "intro"); await wait(2600); K.show(""); say(t("c_night2"));
         const picks = await ask("night", alive(), SECS.night, wait, 7000), r = resolveNight(G.roles, G.round, alive(), picks);
-        G.lastGuard = r.guarded; if (r.check) G.notes.push(r.check); if (r.dead) G.dead[r.dead] = G.round; G.at = "clue"; G.i = 0; G.turns = null; lull();
+        G.lastGuard = r.guarded; if (r.dead) G.dead[r.dead] = G.round; G.at = "clue"; G.i = 0; G.turns = null; lull();
         night(false); say(t("c_morning")); const victim = r.dead; if (victim) { rooms(); const el = roomOf(victim); el.classList.remove("gone"); $(".pane span", el).textContent = P(victim).av; } else rooms();
         await wait(2000);
         if (victim) { const el = roomOf(victim); sfx("boom"); el.classList.add("gone", "slain"); $(".pane span", el).textContent = "🪦"; say(t("c_dead", { a: nm(victim) })); } else { sfx("split"); say(r.saved ? t("c_saved", { a: nm(r.saved) }) : t("c_quiet")); }

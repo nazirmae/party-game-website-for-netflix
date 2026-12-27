@@ -1,19 +1,20 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { deal, power, nightTargets, resolveNight, tally, badClue, guessed } from "../public/carnage-rules.js"; import { CATEGORIES, HINTS } from "../public/carnage-words.js"; import { handle } from "../lib/core.mjs";
-test("impostor kills every night, detective checks on 3, 6, 9", () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => power("det", n)), [null, null, "check", null, null, "check"]);
-  for (let n = 1; n < 9; n++) assert.equal(power("imp", n), "kill");
+import { deal, hint, power, nightTargets, resolveNight, tally, badClue, guessed } from "../public/carnage-rules.js"; import { CATEGORIES, HINTS } from "../public/carnage-words.js"; import { handle } from "../lib/core.mjs";
+test("no killing in round 1, then every night", () => {
+  assert.deepEqual([1, 2, 3, 4].map((n) => power("imp", n)), [null, "kill", "kill", "kill"]); assert.deepEqual([1, 2, 3].map((n) => power("wit", n)), [null, null, null]);
+});
+test("the witness list always holds the impostor, never the witness", () => {
+  for (let i = 0; i < 700; i++) { const n = 4 + (i % 5), r = deal([..."abcdefgh"].slice(0, n)), h = hint(r); assert.equal(h.length, n >= 6 ? 3 : 2); assert.equal(new Set(h).size, h.length); assert(h.some((x) => r[x] === "imp") && h.every((x) => r[x] !== "wit")); }
 });
 test("nights", () => {
-  const roles = { a: "imp", b: "det", c: "guard", d: "town" }, all = ["a", "b", "c", "d"];
-  assert.deepEqual(resolveNight(roles, 1, all, { a: "d", b: "a", c: "b" }), { dead: "d", saved: null, check: null, guarded: "b" });
-  assert.deepEqual(resolveNight(roles, 3, all, { a: "d", b: "a", c: "d" }), { dead: null, saved: "d", check: { id: "a", yes: true }, guarded: "d" });
-  assert.equal(resolveNight(roles, 3, all, { a: "b", b: "a" }).check, null);
-  assert.equal(resolveNight(roles, 3, all, {}).dead, null);
+  const roles = { a: "imp", b: "wit", c: "guard", d: "town" }, all = ["a", "b", "c", "d"];
+  assert.deepEqual(resolveNight(roles, 2, all, { a: "d", b: "a", c: "b" }), { dead: "d", saved: null, guarded: "b" });
+  assert.deepEqual(resolveNight(roles, 2, all, { a: "d", c: "d" }), { dead: null, saved: "d", guarded: "d" });
+  assert.equal(resolveNight(roles, 1, all, { a: "d" }).dead, null); assert.equal(resolveNight(roles, 3, all, {}).dead, null);
   assert.deepEqual(nightTargets("c", "guard", 2, all, "d"), ["a", "b", "c"]); assert.deepEqual(nightTargets("a", "imp", 2, all), ["b", "c", "d"]);
 });
 test("votes", () => { assert.equal(tally({ a: "b", b: "a", c: "b" }), "b"); assert.equal(tally({ a: "b", b: "a" }), null); assert.equal(tally({ a: "skip", b: "skip", c: "a" }), null); assert.equal(tally({}), null); });
-test("roles by size", () => { for (let n = 4; n < 9; n++) { const r = Object.values(deal([..."abcdefgh"].slice(0, n))); assert.equal(r.filter((x) => x === "imp").length, 1); assert.equal(r.filter((x) => x === "det").length, 1); assert.equal(r.filter((x) => x === "guard").length, n > 4 ? 1 : 0); } });
+test("roles by size", () => { for (let n = 4; n < 9; n++) { const r = Object.values(deal([..."abcdefgh"].slice(0, n))); assert.equal(r.filter((x) => x === "imp").length, 1); assert.equal(r.filter((x) => x === "wit").length, 1); assert.equal(r.filter((x) => x === "guard").length, n > 4 ? 1 : 0); } });
 test("clues and guesses", () => {
   assert.equal(badClue("dos palabras", "Pizza|Pizza", []), "e_one"); assert.equal(badClue("pizzería", "Pizza|Pizza", []), null); assert.equal(badClue("PIZZAS", "Pizza|Pizza", []), "e_secret"); assert.equal(badClue("pizza", "Pizza|Pizza", [], true), null); assert.equal(badClue("Queso", "Pizza|Pizza", ["queso"]), "e_used");
   const animals = CATEGORIES[1].words; assert(guessed("un tiburon", "Tiburón|Shark", animals)); assert(guessed("sharc", "Tiburón|Shark", animals)); assert(!guessed("vaca", "Tiburón|Shark", animals)); assert.equal(HINTS.length, CATEGORIES.length);
