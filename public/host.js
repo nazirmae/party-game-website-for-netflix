@@ -1,4 +1,4 @@
-import { t, list, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, sleep, stayAwake, COLORS, AVATARS } from "./util.js";
+import { t, list, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, sleep, stayAwake, COLORS, AVATARS, freeAv } from "./util.js";
 import { ship, chest, scene, frontWave } from "./art.js"; import qrcode from "./qrcode.js"; import * as snd from "./sound.js";
 import { planTwists, makeChests, resolve, botPick, validPick, RAIDS, GUARDS } from "./rules.js";
 import { home, launch } from "./main.js"; import { crown, crowns, swapButton, openPicker, luggage } from "./games.js";
@@ -43,7 +43,7 @@ export function runHost(app, room) {
     }
     return n;
   }
-  function add(p) { const col = COLORS.findIndex((_, i) => !G.players.some((q) => q.col === i)); G.players.push({ gold: 0, was: 0, raids: RAIDS, guards: GUARDS, ...p, col }); }
+  function add(p) { p.av = freeAv(p.av, G.players); const col = COLORS.findIndex((_, i) => !G.players.some((q) => q.col === i)); G.players.push({ gold: 0, was: 0, raids: RAIDS, guards: GUARDS, ...p, col }); }
   function read() {
     if (G.phase === "lobby") {
       const before = G.players.length + captain(); if (admit()) sfx("join");
@@ -88,7 +88,7 @@ export function runHost(app, room) {
     const n = q.getModuleCount(); let d = ""; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     show(`<div class="lob-l"><h1>${t("pirates")}</h1><ol>${[1, 2, 3, 4].map((i) => `<li>${t("how" + i)}</li>`).join("")}</ol>
       <div class="crew">${G.players.length ? G.players.map((p) => `<button data-kick="${esc(p.id)}" style="--c:${COLORS[p.col]}" title="${t("kick")}"><span>${esc(p.av)}</span>${crowns(G, p.id)}${esc(p.name)}</button>`).join("") : `<p>${t("waiting")}</p>`}</div>
-      <div class="lob-b"><button class="btn gold" data-start ${G.players.length < 2 ? "disabled" : ""}>${G.players.length < 2 ? t("need", { n: 2 }) : t("ready")}</button><button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button>${swapButton()}</div></div>
+      <div class="lob-b"><button class="btn gold" data-start ${G.players.length < 2 ? "disabled" : ""}>${G.players.length < 2 ? t(G.players.length ? "missing1" : "missing", { n: 2 }) : t("ready")}</button><button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button>${swapButton()}</div></div>
       <div class="lob-r"><svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="${t("scan")}"><path d="${d}"/></svg><p>${t("scan")}<br>${t("or")} <b>${esc(location.host)}</b></p><div class="code">${esc(room.code)}</div>
       <div class="opts"><span>${t("rounds")}</span>${[5, 8, 10].map((r) => `<button data-r="${r}" aria-pressed="${G.rounds === r}">${r}</button>`).join("")}<button data-lang>${t("lang")}</button></div></div>`, "lobby");
     $("[data-start]").onclick = () => { snd.unlock(); start(); };

@@ -1,5 +1,5 @@
 import { t, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, stayAwake, COLORS } from "./util.js"; import { chest } from "./art.js"; import { sfx, unlock } from "./sound.js";
-import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js";
+import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js"; import { talePhone } from "./tale-phone.js";
 export function runPhone(app, seat) {
   let S = null, sel = null, locked = null, whom = false, deadline = 0, shown = "", fails = 0, dead = false, lastV = -1, lastNew = Date.now(), notice = "";
   app.className = "phone"; app.innerHTML = `<div class="ph-wait"><h2>…</h2></div>`; stayAwake();
@@ -14,7 +14,7 @@ export function runPhone(app, seat) {
     if (!sel || locked) return; const mine = (locked = { ...sel, turn: S.turn }); saved.set("gpPick", mine); sfx("lock"); navigator.vibrate?.(40); draw();
     if (!(await act(mine.kind, mine.to)) && !dead && locked === mine) { locked = null; notice = t("net"); draw(); }
   };
-  const own = { potato: potatoPhone(app, seat, act), carnage: carnagePhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act), last: lastPhone(app, seat, act) }; let hand = null;
+  const own = { potato: potatoPhone(app, seat, act), carnage: carnagePhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act), last: lastPhone(app, seat, act), tale: talePhone(app, seat, act) }; let hand = null;
   function draw() {
     if (dead || !S) return;
     if (S.lang !== getLang()) setLang(S.lang);
@@ -22,8 +22,8 @@ export function runPhone(app, seat) {
     const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; dress(S.app); app.classList.toggle("spudly", S.app === "potato"); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("minded", S.app === "brain"); app.classList.toggle("shady", S.app === "heist");
     if (!hot) app.classList.remove("hotnow");
     const col = me ? COLORS[me.col] : "#ffc52e"; app.style.setProperty("--me", col);
-    const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(seat.av)} ${esc(seat.name)}</b>${me && S.app === "pirates" && S.phase !== "lobby" ? `<b class="purse">${me.gold} ${t("gold")}</b>` : `<b>${esc(seat.code)}</b>`}</header>`;
-    const big = (h, p, extra = "") => (app.innerHTML = `${bar}<div class="ph-wait"><div class="ph-av">${esc(seat.av)}</div><h2>${h}</h2><p>${p}</p>${notice ? `<p class="err" role="alert">${notice}</p>` : ""}${extra}</div>`);
+    const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(me?.av ?? seat.av)} ${esc(seat.name)}</b>${me && S.app === "pirates" && S.phase !== "lobby" ? `<b class="purse">${me.gold} ${t("gold")}</b>` : `<b>${esc(seat.code)}</b>`}</header>`;
+    const big = (h, p, extra = "") => (app.innerHTML = `${bar}<div class="ph-wait"><div class="ph-av">${esc(me?.av ?? seat.av)}</div><h2>${h}</h2><p>${p}</p>${notice ? `<p class="err" role="alert">${notice}</p>` : ""}${extra}</div>`);
     if (!me) return big(t("ph_wait", { a: esc(seat.name) }), t(S.phase === "lobby" ? "ph_wait2" : "ph_late"));
     if (S.phase === "lobby") {
       big(t("ph_wait", { a: esc(me.name) }), cap ? t("ph_cap") : t("ph_wait2"), cap ? `<button class="btn gold big" ${S.players.length < (S.min ?? 2) ? "disabled" : ""}>${S.players.length < (S.min ?? 2) ? t("need", { n: S.min ?? 2 }) : t("play")}</button>` : "");
@@ -67,7 +67,7 @@ export function runPhone(app, seat) {
           S = state; notice = Date.now() - lastNew > 40000 ? t("lost") : ""; draw();
         }
       } catch { if (++fails === 4) { notice = t("net"); shown = ""; draw(); } }
-      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : ["potato", "heist"].includes(S?.app) && S.phase === "play" || S?.app === "last" && S.phase !== "podium" && S.phase !== "lobby" ? 400 : 900));
+      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : ["potato", "heist"].includes(S?.app) && S.phase === "play" || S?.app === "tale" && S.phase === "write" || S?.app === "last" && S.phase !== "podium" && S.phase !== "lobby" ? 400 : 900));
     }
   })();
 }

@@ -1,5 +1,7 @@
 export const COLORS = ["#ff5a4d", "#ffc52e", "#35c78a", "#4aa8ff", "#c58bff", "#ff8fc4", "#ff9636", "#d9f05a"];
 export const AVATARS = ["🦜", "🐙", "🦀", "🐵", "💀", "🦈", "🐢", "🐳", "🦑", "🐸", "🦊", "🐼"];
+// Two people with the same animal would be impossible to tell apart: the second one gets a free one.
+export const freeAv = (av, players) => (players.some((p) => p.av === av) ? AVATARS.find((a) => !players.some((p) => p.av === a)) ?? av : av);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const $ = (q, el = document) => el.querySelector(q);
