@@ -1,5 +1,5 @@
 // The rules of ¿Quién es el Farsante?, exactly as in the first version of the game: no screen, no network.
-import { shuffle } from "./rules.js"; import { fold } from "./carnage-rules.js";
+import { shuffle, fold } from "./rules.js";
 export function deal(ids, night, rnd = Math.random) {
   const d = shuffle(ids, rnd), r = Object.fromEntries(ids.map((id) => [id, "P"])); r[d[0]] = "F";
   if (night && ids.length >= 5) { r[d[1]] = "D"; r[d[2]] = "B"; }

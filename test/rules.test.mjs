@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { resolve, makeChests, planTwists, botPick, validPick } from "../public/rules.js";
+import { resolve, makeChests, botPick, validPick } from "../public/rules.js";
 const P = (id, gold = 100, o = {}) => ({ id, gold, raids: 2, guards: 2, ...o });
 const C = [{ v: 50 }, { v: 80 }, { v: 20 }], ch = (i) => ({ kind: "chest", to: String(i) });
 const raid = (to) => ({ kind: "raid", to }), guard = { kind: "guard", to: "" };
@@ -21,8 +21,7 @@ test("spent or bogus picks count as asleep", () => {
 });
 test("thousands of random rounds stay sane", () => {
   for (let g = 0; g < 3000; g++) {
-    const n = 2 + (g % 7), tw = planTwists(8), ps = Array.from({ length: n }, (_, i) => P("p" + i, 0));
-    assert.equal(tw[7], "double");
+    const n = 2 + (g % 7), tw = ["calm", "fog", "curse", "truce", "calm", "fog", "curse", "double"], ps = Array.from({ length: n }, (_, i) => P("p" + i, 0));
     tw.forEach((t, i) => {
       const c = makeChests(n, t), picks = {};
       assert.equal(new Set(c.map((x) => x.v)).size, c.length);

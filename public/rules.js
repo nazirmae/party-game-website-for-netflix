@@ -6,13 +6,9 @@ export function shuffle(a, rnd = Math.random) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-export function planTwists(rounds, rnd = Math.random) {
-  const out = [];
-  while (out.length < rounds) out.push(...shuffle(["fog", "curse", "truce", "calm"], rnd));
-  out.length = rounds;
-  out[0] = "calm"; out[rounds - 1] = "double";
-  return out;
-}
+// Compare words the way people do: no accents, no articles, no punctuation.
+export const fold = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^\s*(el|la|los|las|un|una|the|a|an)\s+/, "").replace(/[^a-z0-9]/g, "");
+export const inLang = (pair, lang) => pair.split("|")[lang === "en" ? 1 : 0]; // words are written "español|english"
 export function makeChests(players, twist, rnd = Math.random) {
   const n = Math.min(6, Math.max(3, players)), mul = twist === "double" ? 2 : 1;
   const low = shuffle([10, 20, 30, 40, 50, 60, 70], rnd).slice(0, n - 1);

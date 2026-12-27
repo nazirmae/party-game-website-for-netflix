@@ -19,6 +19,7 @@ const FX = {
   drum: (n) => { for (let i = 0; i < 30; i++) note(i % 2 ? 98 : 110, n + i * 0.085, 0.09, "square", 0.03 + i * 0.004); }, turn: (n) => [440, 587].forEach((f, i) => note(f, n + i * 0.12, 0.2)), trap: (n) => { note(700, n, 0.9, "sine", 0.25, 90); noise(n + 0.85, 0.3, 0.7, 500); },
   night: (n) => [330, 247, 196].forEach((f, i) => note(f, n + i * 0.45, 1.1, "sine", 0.2)), morning: (n) => [392, 523, 659, 784].forEach((f, i) => note(f, n + i * 0.18, 0.5, "sine", 0.2)),
   join: (n) => [523, 659, 784].forEach((f, i) => note(f, n + i * 0.07, 0.18)), tap: (n) => note(660, n, 0.08, "square", 0.06), lock: (n) => { note(392, n, 0.1); note(587, n + 0.08, 0.2); },
+  beat: (n) => { note(70, n, 0.12, "sine", 0.6, 45); note(60, n + 0.18, 0.14, "sine", 0.5, 40); },
   tick: (n) => note(1100, n, 0.05, "square", 0.08), horn: (n) => [220, 277, 330].forEach((f) => note(f, n, 0.8, "sawtooth", 0.07)),
   coin: (n) => [988, 1319, 1568, 2093].forEach((f, i) => note(f, n + i * 0.06, 0.25, "triangle", 0.16)), split: (n) => [784, 988].forEach((f, i) => note(f, n + i * 0.1, 0.25)),
   crash: (n) => { noise(n, 0.5, 0.7, 900); note(180, n, 0.5, "sawtooth", 0.15, 50); }, boom: (n) => { noise(n, 0.8, 1, 500); note(110, n, 0.6, "sine", 0.6, 35); },

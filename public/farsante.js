@@ -1,6 +1,6 @@
 // ¿Quién es el Farsante? on the big screen: a masked ball in an opera house. Same rules as ever, new show.
-import { t, getLang } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import * as snd from "./sound.js"; import { createKit } from "./kit.js"; import { shuffle } from "./rules.js";
-import { inLang } from "./carnage-words.js"; import { CATEGORIES } from "./farsante-words.js"; import { deal, power, targets, resolveNight, tally, turnOrder, badClue, guessed } from "./farsante-rules.js"; import { actor, emblem } from "./cast.js";
+import { t, getLang } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import * as snd from "./sound.js"; import { createKit } from "./kit.js"; import { shuffle, inLang } from "./rules.js";
+import { CATEGORIES } from "./farsante-words.js"; import { deal, power, targets, resolveNight, tally, turnOrder, badClue, guessed } from "./farsante-rules.js"; import { actor, emblem } from "./cast.js";
 const { sfx } = snd, SECS = { deal: 60, clue: 60, talk: 60, vote: 60, guess: 60, night: 20 }, PHASES = Object.keys(SECS);
 
 export function runFarsante(app, room) {
