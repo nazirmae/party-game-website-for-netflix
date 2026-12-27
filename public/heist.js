@@ -1,38 +1,39 @@
 import { t, getLang } from "./i18n.js"; import { $, $$, esc, COLORS, saved } from "./util.js"; import * as snd from "./sound.js"; import { createKit } from "./kit.js"; import { shuffle } from "./rules.js";
-import { ICONS, pic, thief, trio, place } from "./heist-art.js"; import { WORDS } from "./heist-words.js"; import { MAPS, SIGNS, GRACE, WARN, HOLD, DUCK, make, tap, tryCode, set, view, fresh, help, isTap, total, rightDials, stars } from "./heist-rules.js";
+import { ICONS, pic, thief, trio, place } from "./heist-art.js"; import { WORDS } from "./heist-words.js"; import { POLICE, clockFor, MAPS, SIGNS, GRACE, WARN, HOLD, DUCK, make, tap, tryCode, set, view, fresh, help, isTap, total, rightDials, stars } from "./heist-rules.js";
 const { sfx } = snd, SHOW = 1100;
 
 export function runHeist(app, room) {
-  const best = () => saved.get("hcStars") ?? {};
+  const best = () => saved.get("hcStars2") ?? {};
   const K = createKit(app, room, {
     app: "heist", min: 2, noBots: true, how: ["hh1", "hh2", "hh3"], others: [], option: { key: "map", label: "", values: [1, 2, 3, 4, 5], show: (n) => `${MAPS[n - 1].icon} ${t("m_" + MAPS[n - 1].id)}${best()[n] ? ` <i class="st">${"★".repeat(best()[n])}</i>` : ""}` },
-    fresh: { map: 1, was: 1, at: "map", lock: 0, step: 0, puz: null, sid: 0, nth: 0, got: {}, lastN: {}, order: [], loot: 0, oops: 0, stars: 0, won: false }, player: {},
+    fresh: { map: 1, was: 1, at: "map", lock: 0, step: 0, puz: null, sid: 0, nth: 0, got: {}, lastN: {}, order: [], loot: 0, oops: 0, cops: 0, left: 0, stars: 0, won: false }, player: {},
     fast: () => K.G.phase === "play", frame, state, act, begin, picked: () => { G.was = G.map; world(); },
   });
   const { G, P } = K; const ui = {}; let ev = null, seq = 0, fb = {}, touches = {}, ducked = {}, demo = 0, flash = "", next = "freeze", drawn = "";
   G.was ??= 1; G.map = MAPS[G.map - 1] ? G.map : 1; const M = () => MAPS[(G.was || 1) - 1] ?? MAPS[0], money = (n) => "$" + n.toLocaleString("en-US"), word = (k) => WORDS[getLang()][k], steps = () => M().locks.reduce((n, l) => n + l.length - 1, 0);
-  const lock = () => M().locks[G.lock] ?? M().locks[0], lockName = (i = G.lock) => t(`m_${M().id}_${i + 1}`), scene = () => (M().id !== "bank" ? M().id : ["bank", "hall", "vault", "vault"][G.lock] ?? "bank");
+  const lock = () => M().locks[G.lock] ?? M().locks[0], lockName = (i = G.lock) => t(`m_${M().id}_${i + 1}`), scene = () => M().id;
   function state() {
     const on = G.phase === "play" && G.at === "step" && G.puz, now = Date.now(), s = G.puz;
-    return { sid: G.sid, map: M().id, icon: M().icon, name: t("m_" + M().id), nextName: t("m_" + (MAPS[G.map - 1] ?? MAPS[0]).id), lockName: lockName(), lockIcon: lock()[0], chain: lock().length - 1, step: G.step + 1, kind: on ? s.kind : null, open: !!(on && s.done), help: on ? s.help : 0, loot: G.loot, stars: G.stars,
+    return { sid: G.sid, map: M().id, icon: M().icon, name: t("m_" + M().id), nextName: t("m_" + (MAPS[G.map - 1] ?? MAPS[0]).id), lockName: lockName(), lockIcon: lock()[0], chain: lock().length - 1, step: G.step + 1, kind: on ? s.kind : null, open: !!(on && s.done), help: on ? s.help : 0, loot: G.loot, stars: G.stars, won: G.won,
       ev: ev ? { n: ev.n, kind: ev.kind, left: Math.max(0, ev.end - now) } : null,
       players: G.players.map((p) => ({ id: p.id, name: p.name, av: p.av, col: p.col, got: G.got[p.id] ?? 0, fb: fb[p.id] ?? null, touch: touches[p.id] ?? 0, duck: ducked[p.id] ?? 0, view: on && G.order.includes(p.id) ? view(s, p.id) : null })) };
   }
-  function begin() { Object.assign(G, { round: 1, was: G.map, at: "map", lock: 0, step: 0, puz: null, nth: 0, loot: 0, oops: 0, stars: 0, won: false, phase: "intro", order: shuffle(G.players.map((p) => p.id)) }); show(); }
+  function begin() { Object.assign(G, { round: 1, was: G.map, at: "map", lock: 0, step: 0, puz: null, nth: 0, loot: 0, oops: 0, cops: 0, left: 0, stars: 0, won: false, phase: "intro", order: shuffle(G.players.map((p) => p.id)) }); show(); }
 
   /* drawing */
   function frame() {
     if (G.phase === "lobby") Object.assign(G, { was: G.map, lock: 0, step: 0, loot: 0 });
-    app.className = "stage caper"; app.innerHTML = `<div class="place"></div><div class="top"><div class="isl"></div><div class="caption" aria-live="polite"></div><div class="cash"></div></div><div class="gang"></div><section class="plan" hidden></section><div class="fx"></div><div class="overlay" hidden></div>`;
-    for (const k of ["place", "isl", "caption", "cash", "gang", "plan"]) ui[k] = $("." + k, app); K.tools(); drawn = ""; if (G.phase === "lobby") world();
+    app.className = "stage caper"; app.innerHTML = `<div class="place"></div><div class="top"><div class="isl"></div><div class="caption" aria-live="polite"></div><div class="cash"></div></div><div class="time4" hidden><b></b><span></span></div><div class="gang"></div><section class="plan" hidden></section><div class="fx"></div><div class="overlay" hidden></div>`;
+    for (const k of ["time4", "place", "isl", "caption", "cash", "gang", "plan"]) ui[k] = $("." + k, app); K.tools(); drawn = ""; if (G.phase === "lobby") world();
   }
   const say = (h) => { ui.caption.innerHTML = h ? `<p>${h}</p>` : ""; };
   function gang() { ui.gang.className = "gang n" + G.players.length; ui.gang.innerHTML = G.players.map((p, i) => `<div class="thief" data-id="${esc(p.id)}" style="--c:${COLORS[p.col]};--d:${-i * 0.17}s"><div class="coon">${thief(COLORS[p.col])}</div><b>${esc(p.name)}</b></div>`).join(""); }
   function world() {
-    const id = scene(); if (drawn !== id + getLang()) { drawn = id + getLang(); ui.place.innerHTML = place(id, id === "store" ? t("h_sign") : "Walmart"); }
+    const id = scene(); if (drawn !== id + getLang()) { drawn = id + getLang(); ui.place.innerHTML = place(id); }
     const n = G.players.length, wide = n * (n > 5 ? 7.6 : 10.5), before = M().locks.slice(0, G.lock).reduce((x, l) => x + l.length - 1, 0) + G.step; ui.gang.style.left = `calc(var(--u)*${(3 + (before / steps()) * Math.max(4, 80 - wide)).toFixed(1)})`;
     ui.cash.textContent = money(G.loot); ui.isl.textContent = G.phase === "lobby" ? "" : `${M().icon} ${t("m_" + M().id)}`;
   }
+  const clock = () => { const s = Math.max(0, Math.ceil(G.left / 1000)); ui.time4.hidden = false; ui.time4.className = "time4" + (s <= 20 ? " low4" : ""); $("b", ui.time4).textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; $("span", ui.time4).innerHTML = Array.from({ length: POLICE }, (_, i) => `<i class="${i < G.cops ? "on" : ""}">🚓</i>`).join(""); };
   const slots = (s, face) => s.seq.map((k, i) => `<div class="slot ${i < s.at ? "ok" : i === s.at ? "cur3" : ""}"><b>${i + 1}</b>${face(k, i)}</div>`).join('<i class="arr">›</i>');
   function visual(s) {
     const open = (k, i) => (i < s.at || (s.help && i === s.at) ? `${pic(k)}<span>${esc(word(k))}</span>` : "<em>?</em>");
@@ -86,10 +87,14 @@ export function runHeist(app, room) {
       }
       if (G.at === "step") {
         const kinds = lock().slice(1);
-        if (!G.puz) { G.puz = make(kinds[G.step], G.order, G.nth++, G.was - 1, ICONS); G.sid = 1 + Math.floor(Math.random() * 1e9); G.lastN = {}; G.got = {}; fb = {}; flash = ""; }
-        G.phase = "play"; demo = Date.now() + 1500; world(); say(""); board(); K.changed(); let was = -2;
-        while (!G.puz.done) { await wait(120); if (G.puz.kind === "memory") { const i = Math.min(G.puz.seq.length, Math.floor((Date.now() - demo) / SHOW)); if (i !== was) { was = i; if (i >= 0 && i < G.puz.seq.length) sfx("tap"); board(); } } }
-        flash = ""; clearTimeout(flashT); G.loot += M().pay; const last = G.step + 1 >= kinds.length; ui.cash.textContent = money(G.loot); board(); sfx(last ? "win" : "coin"); $(".todo", ui.plan).innerHTML = `<span class="good">${last ? t("h_opened", { a: esc(lockName()) }) : t("h_stepok")} +${money(M().pay)}</span>`; K.changed(); if (last) app.classList.add("party2"); await wait(last ? 3400 : 2300); app.classList.remove("party2");
+        if (!G.puz) { G.puz = make(kinds[G.step], G.order, G.nth++, G.was - 1, ICONS); G.sid = 1 + Math.floor(Math.random() * 1e9); G.lastN = {}; G.got = {}; fb = {}; flash = ""; G.left = clockFor(kinds[G.step]); }
+        G.phase = "play"; demo = Date.now() + 1500; world(); say(""); board(); clock(); K.changed(); let was = -2, seenAt = Date.now();
+        while (!G.puz.done) { await wait(120); const now = Date.now(), sec = Math.ceil(G.left / 1000);
+          // The pictures of the memory puzzle don't use up any time, and neither does a big screen that was asleep.
+          if (G.puz.kind !== "memory" || now - demo > SHOW * G.puz.seq.length) G.left -= Math.min(1000, now - seenAt); seenAt = now; if (Math.ceil(G.left / 1000) !== sec) { clock(); if (G.left < 10000 && G.left > 0) sfx("tick"); }
+          if (G.left <= 0) { G.cops++; sfx("horn"); if (G.cops >= POLICE) { ui.time4.hidden = true; return podium(true); } G.left = clockFor(G.puz.kind); note(`🚓 ${t("h_time")}`, true); clock(); board(); K.changed(); }
+          if (G.puz.kind === "memory") { const i = Math.min(G.puz.seq.length, Math.floor((Date.now() - demo) / SHOW)); if (i !== was) { was = i; if (i >= 0 && i < G.puz.seq.length) sfx("tap"); board(); } } }
+        ui.time4.hidden = true; flash = ""; clearTimeout(flashT); G.loot += M().pay; const last = G.step + 1 >= kinds.length; ui.cash.textContent = money(G.loot); board(); sfx(last ? "win" : "coin"); $(".todo", ui.plan).innerHTML = `<span class="good">${last ? t("h_opened", { a: esc(lockName()) }) : t("h_stepok")} +${money(M().pay)}</span>`; K.changed(); if (last) app.classList.add("party2"); await wait(last ? 3400 : 2300); app.classList.remove("party2");
         G.puz = null; G.step++; if (G.step >= kinds.length) { G.step = 0; G.lock++; G.at = G.lock < M().locks.length && G.lock % 2 === 0 ? "event" : "lock"; ui.plan.hidden = true; } world();
       }
       if (G.at === "event") {
@@ -102,8 +107,9 @@ export function runHeist(app, room) {
     }
   });
   function podium(isNew) {
-    if (isNew) { G.won = true; G.stars = stars(G.oops, steps()); const b = best(); b[G.was] = Math.max(b[G.was] ?? 0, G.stars); saved.set("hcStars", b); G.map = (G.was % MAPS.length) + 1; }
-    G.phase = "podium"; G.puz = null; ev = null; frame(); ui.place.innerHTML = place("roof"); gang(); ui.gang.hidden = true; K.changed(); snd.playMusic(false); sfx("win");
+    if (isNew && G.cops >= POLICE) { G.won = false; G.stars = 0; G.map = G.was; } else if (isNew) { G.won = true; G.stars = Math.max(1, stars(G.oops, steps()) - G.cops); const b = best(); b[G.was] = Math.max(b[G.was] ?? 0, G.stars); saved.set("hcStars2", b); G.map = (G.was % MAPS.length) + 1; }
+    G.phase = "podium"; G.puz = null; ev = null; frame(); ui.place.innerHTML = place("roof"); gang(); ui.gang.hidden = true; K.changed(); snd.playMusic(false); sfx(G.won ? "win" : "crash");
+    if (!G.won) { K.show(`<div class="verdict haul"><div class="rac sad4">${trio()}</div><h2>🚓 ${t("h_busted")}</h2><p class="big3">${t("h_busted2")}</p><p class="sum">${money(G.loot)}</p><div class="lob-b"><button class="btn gold" data-next>${t("h_retry")}</button><button class="btn" data-lob>${t("newcrew")}</button></div></div>`, "podium"); $("[data-next]").onclick = () => K.start(); $("[data-lob]").onclick = K.toLobby; return; }
     K.show(`<div class="verdict haul won"><div class="rac">${trio()}</div><h2>${t("h_win")}</h2><p class="stars3">${[1, 2, 3].map((n) => `<i class="${n <= G.stars ? "on" : ""}">★</i>`).join("")}</p><p class="sum">${money(G.loot)}</p><p>${M().prize} ${t(`m_${M().id}_p`)}</p>
       <div class="lob-b"><button class="btn gold" data-next>${t("h_nextmap", { a: `${MAPS[G.map - 1].icon} ${t("m_" + MAPS[G.map - 1].id)}` })}</button><button class="btn" data-again>${t("h_again")}</button><button class="btn" data-lob>${t("newcrew")}</button></div></div>`, "podium");
     $("[data-next]").onclick = () => K.start(); $("[data-again]").onclick = () => { G.map = G.was; K.start(); }; $("[data-lob]").onclick = K.toLobby;

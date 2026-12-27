@@ -4,18 +4,20 @@ export const GRACE = 1200, WARN = 2600, HOLD = 3500, DUCK = 8000;
 export const WIRES = ["red", "blue", "green", "yellow", "purple", "orange"], SIGNS = ["⭐", "🌙", "❤️", "🍀", "🔔", "⚡"], DIALS = ["🦁", "🐸", "🐙", "🦉", "🐝", "🐢", "🦊", "🐼"];
 // Each lock: its drawing, then the puzzles that open it, in order.
 export const MAPS = [
-  { id: "store", icon: "🏪", pay: 100, prize: "🍟", locks: [["🚪", "common", "order"], ["📹", "wires"], ["💵", "scale", "code"]] },
-  { id: "mart", icon: "🛒", pay: 1000, prize: "📺", locks: [["🛒", "memory", "order"], ["🧸", "maze"], ["🎮", "common", "dials"], ["📺", "scale", "wires", "code"]] },
-  { id: "bank", icon: "🏦", pay: 10000, prize: "💰", locks: [["🚪", "order", "wires"], ["🚨", "maze"], ["🗄️", "dials", "memory"], ["🏦", "common", "scale", "code"]] },
-  { id: "mafia", icon: "🎩", pay: 25000, prize: "💍", locks: [["🐕", "maze"], ["🚪", "common", "order"], ["🎹", "memory", "dials"], ["🖼️", "scale", "wires"], ["💍", "order", "common", "code"]] },
-  { id: "castro", icon: "🌴", pay: 50000, prize: "🏆", locks: [["🌴", "order", "maze"], ["📻", "memory", "wires"], ["🚗", "scale", "dials"], ["🕳️", "common", "maze"], ["🏆", "wires", "order", "code"]] },
+  { id: "white", icon: "🏛️", pay: 1000, prize: "🔴", locks: [["🌷", "common", "order"], ["🎤", "wires"], ["🏛️", "scale", "code"]] },
+  { id: "korea", icon: "🚀", pay: 5000, prize: "🕶️", locks: [["👏", "memory", "order"], ["🖼️", "maze"], ["🔘", "common", "dials"], ["👑", "scale", "wires", "code"]] },
+  { id: "maduro", icon: "🚁", pay: 10000, prize: "🧳", locks: [["🚧", "maze"], ["📹", "common", "order"], ["🔦", "memory", "dials"], ["🔑", "scale", "wires"], ["🚁", "order", "common", "code"]] },
+  { id: "castro", icon: "🌴", pay: 25000, prize: "🏆", locks: [["🌴", "order", "maze"], ["📻", "memory", "wires"], ["🚗", "scale", "dials"], ["🕳️", "common", "maze"], ["🏆", "wires", "order", "code"]] },
+  { id: "capture", icon: "🪤", pay: 50000, prize: "💡", locks: [["🕯️", "maze", "memory"], ["🥖", "common", "order"], ["⚡", "wires", "dials"], ["🚪", "scale", "order", "code"], ["🪑", "memory", "common", "code"]] },
 ];
+// The clock is slow on purpose. When it runs out the police get one step closer, and the puzzle carries on where it was.
+export const POLICE = 3, clockFor = (kind) => ({ wires: 120, order: 135, memory: 135 }[kind] ?? 165) * 1000;
 export const KINDS = ["order", "memory", "wires", "code", "dials", "scale", "common", "maze"];
 const int = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
 // Hands things out one by one. If there are more people than things, some people get a copy.
 const share = (things, ids) => { const out = Object.fromEntries(ids.map((id) => [id, []])); for (let i = 0; i < Math.max(things.length, ids.length); i++) out[ids[i % ids.length]].push(things[i % things.length]); return out; };
 
-// ids: who is playing. nth: how many puzzles came before, so the special jobs go around. hard: 0 (little store) to 4.
+// ids: who is playing. nth: how many puzzles came before, so the special jobs go around. hard: 0 (the first place) to 4.
 export function make(kind, ids, nth, hard, icons, rnd = Math.random) {
   const P = ids.length, boss = ids[nth % P], rest = ids.filter((id) => id !== boss), s = { kind, at: 0, help: 0, done: false };
   if (kind === "order" || kind === "memory") {

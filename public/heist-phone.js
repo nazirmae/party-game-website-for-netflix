@@ -43,7 +43,7 @@ export function heistPhone(app, seat, act) {
     }
     if (S.phase !== "play" || !me.view) {
       const key = [S.phase, S.sid, S.lang, cap, S.lockName, S.step, S.stars].join(); if (key === shown && !fresh) return; shown = key;
-      if (S.phase === "podium") return big("★".repeat(S.stars), t("h_win"), cap ? `<button class="btn gold big">${t("h_nextmap", { a: esc(S.nextName) })}</button>` : "");
+      if (S.phase === "podium") return big(S.won ? "★".repeat(S.stars) : "🚓", t(S.won ? "h_win" : "h_busted"), cap ? `<button class="btn gold big">${S.won ? t("h_nextmap", { a: esc(S.nextName) }) : t("h_retry")}</button>` : "");
       return big(S.phase === "intro" ? S.lockIcon : "🦝", S.phase === "intro" ? `${esc(S.lockName)}<br>${t("h_calm")}` : t("ph_look"));
     }
     const key = [S.sid, S.lang, S.help > 0, cap].join(); if (key !== shown || !$(".hy", app)) { shown = key; if (sid !== S.sid) { sid = S.sid; count = me.got; tail = ""; seen = me.fb?.n ?? 0; wait = null; body = ""; } const keep = typed; screen(bar, me, cap); if (me.view.pad && keep) typed = ""; }
