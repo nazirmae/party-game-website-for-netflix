@@ -8,5 +8,6 @@ const SITES = {
 const mine = Object.entries(SITES).find(([k]) => (process.env.SITE_NAME ?? "").startsWith(k))?.[1];
 if (mine) {
   const f = "public/index.html", s = await readFile(f, "utf8"), [title, about, icon, color] = mine;
-  await writeFile(f, s.replace("Fiesta Night", title).replace("Party games for 2 to 8 players. One big screen, phones as controllers.", about).replace("🎉", icon).replace("#0b4a5c", color));
+  await writeFile(f, s.replace("Fiesta Night", title).replace("Party games for 2 to 8 players. One big screen, phones as controllers.", about).replace("🎉", icon).replace("#0b4a5c", color)
+    .replace("</head>", `<meta property="og:title" content="${title}">\n<meta property="og:description" content="${about}">\n</head>`));
 }
