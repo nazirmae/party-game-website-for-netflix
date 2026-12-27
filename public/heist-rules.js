@@ -1,27 +1,25 @@
 // Pure rules for Heist Crew: no screen, no network.
 import { shuffle } from "./rules.js";
-export const ROOMS = 4, GRACE = 900, WARN = 2400, HOLD = 4500, DUCK = 6500;
-export const missCost = (crew) => 100 / (5 + crew);
-export const goal = (room, crew) => 3 + crew * (3 + room);
-export const windowMs = (room, level) => Math.round([14000, 12500, 11000, 10000][room - 1] * [1.25, 1, 0.8][level - 1]);
-export const eventsAt = (room) => [[], [0.5], [0.4], [0.3, 0.7]][room - 1];
-// Everyone gets two buttons, a switch and a dial. No name appears twice in the same room.
-export function deal(ids, bank, used = [], rnd = Math.random) {
-  const take = (k, n) => { let bag = shuffle(bank[k].filter((x) => !used.includes(x)), rnd); if (bag.length < n) { const old = shuffle(bank[k].filter((x) => used.includes(x)), rnd); bag = [...bag, ...old]; } const got = bag.slice(0, n); used.push(...got.filter((x) => !used.includes(x))); return got; };
-  const taps = take("taps", ids.length * 2), sw = take("switches", ids.length), di = take("dials", ids.length);
-  return Object.fromEntries(ids.map((id, i) => [id, shuffle([{ k: "tap", s: taps[2 * i] }, { k: "tap", s: taps[2 * i + 1] }, { k: "switch", s: sw[i] }, { k: "dial", s: di[i] }], rnd)]));
+export const ROOMS = 4, GRACE = 1200, WARN = 2600, HOLD = 3500, DUCK = 7000;
+// Level 1 is meant for anybody who can shout: lots of time, lots of chances, and help when stuck.
+export const LEVELS = {
+  1: { ms: 24000, each: [3, 3, 4, 4], spare: 8, keys: 3, name: 0.4, glow: 0.65, wrong: 0 },
+  2: { ms: 16000, each: [4, 4, 5, 5], spare: 6, keys: 4, name: 0.6, glow: 9, wrong: 5 },
+  3: { ms: 11500, each: [4, 5, 6, 6], spare: 4, keys: 4, name: 9, glow: 9, wrong: 3 },
+};
+export const goal = (room, crew, level) => 2 + crew * LEVELS[level].each[room - 1];
+export const windowMs = (room, level) => Math.round(LEVELS[level].ms * [1, 0.95, 0.9, 0.85][room - 1]);
+export const chances = (crew, level) => LEVELS[level].spare + crew;
+export const surpriseAt = (room) => [null, 0.5, null, 0.45][room - 1];
+// Every phone gets different pictures. With a big crew everyone gets three.
+export function deal(ids, icons, level, rnd = Math.random) {
+  const n = Math.min(LEVELS[level].keys, Math.floor(icons.length / ids.length)), bag = shuffle(icons, rnd); return Object.fromEntries(ids.map((id, i) => [id, bag.slice(i * n, i * n + n)]));
 }
-export const start = (panel) => panel.map((c) => (c.k === "dial" ? 1 : 0));
-export const label = (c) => { const s = c.k === "tap" ? c.s.split("|")[0] : c.s.replace(/^(the|el|la|los|las) /, ""); return s[0].toUpperCase() + s.slice(1); };
-// Picks a control for `to`: usually someone else's, never one that's already wanted, never one that's already right.
-export function order(to, panels, vals, busy, hands, rnd = Math.random) {
-  const free = hands.flatMap((id) => panels[id].map((_, i) => ({ who: id, i }))).filter((c) => !busy.some((b) => b.who === c.who && b.i === c.i));
-  const theirs = free.filter((c) => c.who !== to), own = free.filter((c) => c.who === to), pool = theirs.length && (rnd() > 0.12 || !own.length) ? theirs : own; if (!pool.length) return null;
-  const who = shuffle([...new Set(pool.map((c) => c.who))], rnd)[0], c = shuffle(pool.filter((x) => x.who === who), rnd)[0], k = panels[c.who][c.i].k, v = vals[c.who][c.i];
-  return { ...c, want: k === "tap" ? null : k === "switch" ? 1 - v : shuffle([1, 2, 3, 4].filter((x) => x !== v), rnd)[0] };
+// Always a picture on someone else's phone, and never one that's already being asked for.
+export function order(to, panels, busy, hands, rnd = Math.random) {
+  const free = (ids) => ids.flatMap((id) => panels[id].map((_, i) => ({ who: id, i }))).filter((c) => !busy.some((b) => b.who === c.who && b.i === c.i)), theirs = free(hands.filter((id) => id !== to)), pool = theirs.length ? theirs : free(hands);
+  if (!pool.length) return null; const who = shuffle([...new Set(pool.map((c) => c.who))], rnd)[0]; return shuffle(pool.filter((c) => c.who === who), rnd)[0];
 }
-// "3.0.2.1.7.12": four controls, last event ducked, touches so far.
+// "3.0.2.1.7.12": how often each picture was tapped, last surprise answered, taps during a freeze.
 export function parse(say) { const n = String(say).split(".").map(Number); return n.length === 6 && n.every((x) => Number.isInteger(x) && x >= 0) ? { vals: n.slice(0, 4), duck: n[4], touch: n[5] } : null; }
-export const legal = (panel, vals) => vals.every((v, i) => (panel[i].k === "tap" ? true : panel[i].k === "switch" ? v < 2 : v >= 1 && v <= 4));
-export const hit = (o, who, i, v) => o.who === who && o.i === i && (o.want === null || o.want === v);
-export const pay = (room, frac) => Math.round((500 * room * (1 + Math.max(0, frac))) / 50) * 50;
+export const pay = (room, frac) => Math.round((500 * room * (1 + Math.max(0, frac))) / 100) * 100;
