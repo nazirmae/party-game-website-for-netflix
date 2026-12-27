@@ -1,9 +1,10 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { MAPS, KINDS, SIGNS, make, tap, set, tryCode, view, fresh, help, total, rightDials, stars } from "../public/heist-rules.js"; import { WORDS } from "../public/heist-words.js"; import { ICONS, place } from "../public/heist-art.js";
-globalThis.document ??= { documentElement: {} }; globalThis.location ??= { hostname: "localhost", search: "", pathname: "/" }; const { t, setLang } = await import("../public/i18n.js");
+import { MAPS, KINDS, SIGNS, make, tap, set, tryCode, view, fresh, help, total, rightDials, stars, tick, clockFor, LIVE } from "../public/heist-rules.js"; import { WORDS } from "../public/heist-words.js"; import { MORE, spin, flow } from "../public/heist-more.js"; import { ICONS, place } from "../public/heist-art.js";
+globalThis.document ??= { documentElement: {} }; globalThis.location ??= { hostname: "localhost", search: "", pathname: "/" }; const { t, setLang } = await import("../public/i18n.js"), { both, LOOK } = await import("../public/heist-story.js");
 const all = [..."abcdefgh"];
 // Solves a puzzle the way people do: only from what is on their phones (and the big screen for the memory one).
 function solve(s, ids) {
+  if (MORE[s.kind]) return solveMore(s, ids);
   const v = Object.fromEntries(ids.map((id) => [id, view(s, id)])), clues = ids.flatMap((id) => v[id].clues ?? []), press = (k) => { const id = ids.find((x) => v[x].keys.some((y) => y.k === k)); return tap(s, id, String(v[id].keys.findIndex((y) => y.k === k))); };
   if (s.kind === "order") for (const c of clues.sort((a, b) => a.p - b.p)) assert(["good", "done"].includes(press(c.k)));
   if (s.kind === "memory") for (const k of [...s.seq]) press(k);
@@ -14,8 +15,25 @@ function solve(s, ids) {
   if (s.kind === "common") { const both = v[ids[0]].cells.filter((k) => ids.every((id) => v[id].cells.includes(k))); assert.equal(both.length, 1); ids.forEach((id) => set(s, id, String(v[id].cells.indexOf(both[0])))); }
   if (s.kind === "maze") { const traps = ids.flatMap((id) => v[id].traps ?? []), { w, h, pos, goal } = v[ids[0]], from = { [pos]: null }, q = [pos]; while (q.length) { const c = q.shift(), x = c % w, y = Math.floor(c / w); for (const [d, X, Y] of [["u", x, y - 1], ["d", x, y + 1], ["l", x - 1, y], ["r", x + 1, y]]) { const n = Y * w + X; if (X < 0 || Y < 0 || X >= w || Y >= h || traps.includes(n) || n in from) continue; from[n] = [c, d]; q.push(n); } } assert(goal in from); const way = []; for (let c = goal; from[c]; c = from[c][0]) way.unshift(from[c][1]); for (const d of way) assert.notEqual(tap(s, ids.find((id) => v[id].moves.includes(d)), d), "bad"); }
 }
+const pickAll = (s, ids, f) => ids.forEach((id) => { const x = f(view(s, id)); if (x !== null && !s.done) set(s, id, String(x)); });
+// Everything here is worked out from the views, except what the big screen itself shows (people, fake pictures, signs, which lights are on).
+function solveMore(s, ids) {
+  const V = () => ids.map((id) => view(s, id)), K = s.kind;
+  if (K === "suspect") { const facts = V().flatMap((v) => v.facts), fit = s.people.map((p, i) => i).filter((i) => facts.every((f) => s.people[i]["gmht".indexOf(f[0])] === +f[1])); assert.equal(fit.length, 1); pickAll(s, ids, () => fit[0]); }
+  if (K === "quiz") while (!s.done) { const v = V(), l = v.flatMap((x) => x.links), ride = l.find((x) => x.p === v[0].who).r; for (const x of v) assert(!(x.links.some((y) => y.p === v[0].who) && x.links.some((y) => y.r === ride && y.g !== undefined))); pickAll(s, ids, () => l.find((x) => x.r === ride && x.g !== undefined).g); }
+  if (K === "mime") while (!s.done) { const goal = V().find((v) => v.act).act; pickAll(s, ids, (v) => (v.guess ? v.guess.indexOf(goal) : null)); }
+  if (K === "diff") for (const id of ids) view(s, id).real.forEach((c, i) => { if (c.k !== s.fake[c.c]) assert.notEqual(tap(s, id, i.toString(36)), "bad"); });
+  if (K === "count") while (!s.done) { const v = V(), n = v.flatMap((x) => x.cam).filter((x) => x === s.ask[s.at]).length; assert(n < 100); assert.notEqual(tryCode(s, ids[v.findIndex((x) => x.pad)], String(n)), "bad"); }
+  if (K === "lasers") { const sw = V().flatMap((v, i) => v.flips.map((f, j) => ({ id: ids[i], j, f }))); let ok = false; for (let b = 0; b < 2 ** sw.length && !ok; b++) { const on = [...s.on]; sw.forEach((x, i) => { if (b >> i & 1) for (const c of x.f) on[c - 1] = !on[c - 1]; }); if (!on.some(Boolean)) { ok = true; sw.forEach((x, i) => { if (b >> i & 1 && !s.done) tap(s, x.id, String(x.j)); }); } } assert(ok); }
+  if (K === "pipes") { for (const c of s.path) { const id = ids.find((x) => view(s, x).pipes.some((p) => p.c === c + 1)); assert(id); const i = view(s, id).pipes.findIndex((p) => p.c === c + 1); for (let k = 0; k < 4 && s.tiles[c] !== s.right[c]; k++) tap(s, id, String(i)); } }
+  if (K === "cipher") { const v = V(), b = v.findIndex((x) => x.abc), key = Object.fromEntries(v.flatMap((x) => x.signs ?? []).map((x) => [x.g, x.l])); for (const l of s.seq.slice(s.at)) assert.notEqual(tap(s, ids[b], v[b].abc.indexOf(key[s.sign[l]]).toString(36)), "bad"); }
+  if (K === "sync") for (let g = 0; g < 999 && !s.done; g++) { tick(s, 200); if (s.lock <= 0) { const k = s.seq[s.at], at = s.at; for (const id of ids) { const i = s.at === at ? view(s, id).three.indexOf(k) : -1; if (i >= 0) assert.notEqual(tap(s, id, String(i)), "bad"); } } }
+  if (K === "clap") { let ms = 0; while (!s.done && ms < clockFor(K) * 0.8) { ms += 200; tick(s, 200); if (s.go && s.since > 700) for (const id of ids) tap(s, id, "x"); } }
+  if (K === "carry") { let ms = 0; while (!s.done && ms < clockFor(K) * 0.8) { ms += 200; assert.notEqual(tick(s, 200), "bad"); for (const id of ids) if (view(s, id).side * s.tilt < -0.2) tap(s, id, "x"); } }
+  if (K === "drive") { let ms = 0; while (!s.done && ms < clockFor(K, 4)) { ms += 200; assert.notEqual(tick(s, 200), "bad"); const v = V(), see = v.filter((x) => x.road), free = [0, 1, 2, 3].filter((l) => !see.some((x) => x.see.includes(l) && x.road[0]?.includes(l))); assert.deepEqual([...new Set(see.flatMap((x) => x.see))].sort(), [0, 1, 2, 3]); const to = free.sort((a, b) => Math.abs(a - see[0].lane) - Math.abs(b - see[0].lane))[0]; if (s.lane !== to) { const d = to > s.lane ? "d" : "u"; assert.equal(tap(s, ids[v.findIndex((x) => x.moves?.includes(d))], d), "turn"); } } }
+}
 test("every puzzle can be solved from the phones, with 2 to 8 people, on every map", () => { for (let r = 0; r < 25; r++) for (const kind of KINDS) for (let hard = 0; hard < 5; hard++) for (let n = 2; n < 9; n++) { const ids = all.slice(0, n), s = make(kind, ids, r, hard, ICONS); assert(!s.done); solve(s, ids); assert(s.done, `${kind} ${hard} ${n}`); } });
-test("nobody is left with nothing to do", () => { for (const kind of KINDS) for (let hard = 0; hard < 5; hard++) for (let n = 2; n < 9; n++) { const ids = all.slice(0, n), s = make(kind, ids, 1, hard, ICONS); for (const id of ids) { const v = view(s, id); assert(v.clues?.length || v.keys?.length || v.wires || v.pad || v.mine || v.items || v.cells || v.traps || v.moves, `${kind} ${n}`); } } });
+test("nobody is left with nothing to do", () => { for (const kind of KINDS) for (let hard = 0; hard < 5; hard++) for (let n = 2; n < 9; n++) { const ids = all.slice(0, n), s = make(kind, ids, 1, hard, ICONS); for (const id of ids) { const v = view(s, id); assert(v.clues?.length || v.keys?.length || v.wires || v.pad || v.mine || v.items || v.cells || v.traps || v.moves || v.facts?.length || v.links?.length || v.act || v.guess || v.real?.length || v.clap || v.side || v.cam || v.flips?.length || v.pipes?.length || v.abc || v.signs?.length || v.three || v.road, `${kind} ${n}`); } } });
 test("your own clue is never about your own button", () => { for (let n = 2; n < 9; n++) for (let h = 0; h < 5; h++) { const ids = all.slice(0, n), s = make("order", ids, 0, h, ICONS); for (const id of ids) { const v = view(s, id); assert(v.clues.every((c) => !v.keys.some((k) => k.k === c.k))); } } });
 test("mistakes never undo what is done, except going back to the start of the maze", () => {
   const s = make("wires", ["a", "b"], 0, 0, ICONS), i = (k) => String(s.wires.indexOf(k)); assert.equal(tap(s, "a", i(s.seq[1])), "bad"); assert.equal(tap(s, "a", i(s.seq[0])), "good"); assert.equal(tap(s, "a", i(s.seq[0])), null); assert.equal(tap(s, "a", i(s.seq[3])), "bad"); assert.equal(s.at, 1); assert.equal(tap(s, "b", "0"), null);
@@ -23,8 +41,17 @@ test("mistakes never undo what is done, except going back to the start of the ma
 });
 test("phone messages: lost and repeated ones don't matter", () => { assert.deepEqual(fresh("3:012", 0), { count: 3, taps: "012" }); assert.deepEqual(fresh("3:012", 2), { count: 3, taps: "2" }); assert.equal(fresh("3:012", 3), null); assert.equal(fresh("x", 0), null); assert.deepEqual(fresh("40:12345", 37), { count: 40, taps: "345" }); });
 test("asking for help twice opens it", () => { const s = make("scale", ["a", "b"], 0, 0, ICONS); assert(!help(s)); assert(help(s)); assert.equal(stars(0, 5), 3); assert.equal(stars(99, 5), 1); });
-test("maps: names, drawings and stories in both languages", () => {
+test("the new puzzles never start solved, and a hint always helps", () => { for (let r = 0; r < 30; r++) for (const kind of Object.keys(MORE)) for (let n = 2; n < 9; n++) { const ids = all.slice(0, n), s = make(kind, ids, r, r % 5, ICONS); help(s); if (!s.done) solve(s, ids); assert(s.done, kind + n); } });
+test("wrong answers don't open anything", () => {
+  const ids = ["a", "b", "c"], s = make("suspect", ids, 0, 0, ICONS), no = (s.goal + 1) % s.people.length; set(s, "a", String(no)); set(s, "b", String(no)); assert.equal(set(s, "c", String(no)), "bad"); assert.deepEqual(s.out, [no]); assert.equal(s.val.a, "");
+  const d = make("drive", ["a", "b"], 0, 0, ICONS); d.rows[1] = [d.lane]; d.wait = 1; assert.equal(tick(d, 5), "bad"); assert.equal(d.pos, 0);
+  const c = make("clap", ids, 0, 0, ICONS); assert.equal(tap(c, "a", "x"), null); c.go = true; tick(c, 9999); assert(!c.go); assert.equal(tap(c, "a", "x"), null); c.since = 2000; assert.equal(tap(c, "a", "x"), "bad"); assert.equal(tap(c, "a", "x"), null);
+  const y = make("sync", ["a", "b"], 0, 0, ICONS); y.lock = 0; tap(y, "a", String(y.sets[0].a.indexOf(y.seq[0]))); assert.equal(tick(y, 9000), "bad"); assert.equal(y.at, 0); assert.equal(spin(8), 1);
+});
+test("five places, four parts, forty puzzles, each with its name and story in both languages", () => {
+  assert.equal(MAPS.length, 5); const names = { es: new Set(), en: new Set() }; let fresh = 0;
   for (const L of ["en", "es"]) { setLang(L); assert.deepEqual(Object.keys(WORDS[L]).sort(), [...ICONS].sort()); assert.equal(new Set(Object.values(WORDS[L])).size, ICONS.length);
-    for (const m of MAPS) { for (const k of [`m_${m.id}`, `m_${m.id}_d`, `m_${m.id}_p`, ...m.locks.map((_, i) => `m_${m.id}_${i + 1}`)]) assert.notEqual(t(k), k, L + k); assert(m.locks.every((l) => l.slice(1).every((k) => KINDS.includes(k)))); assert(place(m.id).includes("<svg")); } for (const k of KINDS) for (const x of ["", "_d", "_no"]) assert.notEqual(t(`h_${k}${x}`), `h_${k}${x}`); }
-  assert.equal(MAPS.length, 5); const n = MAPS.map((m) => m.locks.flat().length - m.locks.length); assert.deepEqual([...n].sort((a, b) => a - b), n);
+    for (const m of MAPS) { const S = both[L][m.id]; assert.equal(m.locks.length, 4); assert.equal(S.parts.length, 4); assert.equal(S.z.length, 8); assert.equal(S.c.length, 8); const kinds = m.locks.flatMap((l) => l.slice(1)); assert.equal(new Set(kinds).size, 8); for (const [i, k] of kinds.entries()) { assert(KINDS.includes(k)); names[L].add(S.z[i][0]); if (L === "es" && MORE[k]) fresh++; } m.locks.forEach((_, i) => assert(place(m.id + (i + 1)).includes("<svg"))); }
+    for (const k of KINDS) for (const x of ["", "_d", "_no"]) assert.notEqual(t(`h_${k}${x}`), `h_${k}${x}`); assert.equal(names[L].size, 40); }
+  assert(fresh >= 30); for (const k in LOOK) assert(MAPS.some((m) => k.startsWith(m.id)));
 });

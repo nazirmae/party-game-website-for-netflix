@@ -75,4 +75,7 @@ ${[[60, "#8c4a6a"], [230, "#3f7a7a"], [1200, "#8a6a3c"], [1380, "#5a4a8c"]].map(
 <path d="M0 788h1600v120H0z" fill="#3a4270"/><path d="M0 836h1600" stroke-width="4" opacity=".5"/>`,
   roof: old("#ff7a6e"),
 };
-export const place = (id) => `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g stroke="${I}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">${SCENES[id]}</g></svg>`;
+import { INSIDE } from "./heist-toons.js";
+// Each place has four scenes. The first one is the outside.
+const scene = (id) => INSIDE[id] ?? SCENES[id.replace(/\d$/, "")];
+export const place = (id) => `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g stroke="${I}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">${scene(id)}</g></svg>`;
