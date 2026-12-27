@@ -7,7 +7,10 @@ export function courtPhone(app, seat, act) {
   const ex = (c, r) => { const [k, i, ti, l] = c.ex[r - 2]; return `<div class="jq-ex k-${k}"><b>${i} ${L(ti)}</b>${l.map((x) => `<p>${L(x)}</p>`).join("")}</div>`; };
   const people = (c, extra = () => "", tagName = "div", attr = () => "") => c.people.map((p, i) => `<${tagName} class="jq-p" ${attr(i)}>${face(p[2])}<div><b>${esc(pn(p))}</b><small>${L(p[1])}</small>${extra(p, i)}</div></${tagName}>`).join("");
   const says = (p, i) => `<p>“${L(p[3])}”</p>${S.used.lie?.i === i ? `<em class="${S.used.lie.lie ? "liar" : "true"}">${t(S.used.lie.lie ? "j_lied" : "j_truth", { a: "" }).trim()}</em>` : ""}`;
-  function push() { const n = step, say = [me.pin ?? "", me.lock, me.fav, me.more].join(","); sfx("tap"); navigator.vibrate?.(20); act("set", "", { n, say }); draw(true); }
+  // One vote message at a time, always the newest: two quick taps could otherwise arrive in the wrong order. If the big screen still shows something else, it goes again (see below).
+  let busy = false, dirty = false, asked = 0;
+  async function flush() { if (busy) { dirty = true; return; } busy = true; do { dirty = false; asked = Date.now(); const n = step, say = [me.pin ?? "", me.lock, me.fav, me.more].join(","); await act("set", "", { n, say }).catch(() => {}); } while (dirty); asked = Date.now(); busy = false; }
+  function push() { sfx("tap"); navigator.vibrate?.(20); flush(); draw(true); }
   function send(say) { if (sent) return; sent = true; const n = step; sfx("lock"); navigator.vibrate?.(30); draw(true); act("do", "", { n, say }).then((ok) => { if (!ok && n === step) { sent = false; draw(true); } }); }
   function clues(c) {
     const mine = (H?.clues ?? []).filter(([r]) => r <= S.rd), now = mine.filter(([r]) => r === S.rd), old = mine.filter(([r]) => r !== S.rd), card = ([r, i], fresh) => `<div class="jq-clue ${fresh ? "new" : ""} ${fresh && popped !== step ? "pop" : ""}">${fresh ? `<small>${t("j_new")} · ${t("j_only")}</small>` : ""}<p>${L(c.cl[r - 2][i][0])}</p></div>`;
@@ -41,5 +44,6 @@ export function courtPhone(app, seat, act) {
     S = state; bar = b; big = bg; if (hand) H = hand;
     if (S.step !== step) { step = S.step; sent = open = false; pick = ""; if (S.cs !== cs) { cs = S.cs; me.pin = null; } if (S.phase === "talk") { tab = "clues"; me = { pin: S.votes[seat.id]?.pin ?? null, lock: "", fav: "", more: "" }; scrollTo(0, 0); } if (S.who.includes(seat.id)) navigator.vibrate?.(S.phase === "talk" ? [60, 40, 60] : 30); }
     due = Date.now() + S.left; if (me.fav && S.used[me.fav.slice(0, 3)]) me.fav = ""; draw(fresh);
+    const seen = S.votes[seat.id]; if (S.phase === "talk" && S.who.includes(seat.id) && !busy && Date.now() - asked > 2500 && (me.pin !== null || me.lock) && ((seen?.pin ?? null) !== me.pin || (seen?.lock ?? "") !== me.lock)) flush();
   };
 }
