@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { groups, score, near, plan, pairUp, banned, average, KINDS, pickStar, twins, key, starts } from "../public/brain-rules.js"; import { PROMPTS, STAR, TAP, MORE } from "../public/brain-words.js";
+import { groups, score, near, plan, pairUp, banned, average, KINDS, pickStar, twins, key, starts } from "../public/brain-rules.js"; import { PROMPTS, STAR, TAP, MORE, THEMES } from "../public/brain-words.js";
 const sizes = (g) => g.map((x) => x.ids.length);
 test("answers group through case, accents, plurals and one typo", () => {
   assert.deepEqual(sizes(groups({ a: "Pepperoni", b: "peperoni", c: "PEPPERONI!", d: "ham" })), [3, 1]); assert.deepEqual(sizes(groups({ a: "Plátano", b: "platanos", c: "platnao" })), [3]);
@@ -22,7 +22,7 @@ test("prompts are complete in both languages", () => {
   for (const L of ["en", "es"]) { assert(PROMPTS[L].length >= 40 && STAR[L].length >= 20); for (const p of [...PROMPTS[L], ...STAR[L]]) { assert(p.a.length >= 3, p.q); assert(p.a.every((x) => x && x.length <= 24), p.q); } assert(STAR[L].every((p) => p.q.includes("{a}"))); assert.equal(new Set(PROMPTS[L].map((p) => p.q)).size, PROMPTS[L].length); }
 });
 test("game plans", () => {
-  for (let i = 0; i < 300; i++) for (const n of [5, 10, 15, 20]) { const p = plan(n); assert.equal(p.length, n); assert.equal(p[0], "same"); assert.equal(p.at(-1), "final"); assert(p.every((k, j) => k !== p[j - 1]), p.join()); if (n > 10) { assert.equal(p[Math.floor(n / 2)], "final"); if (n === 20) assert(KINDS.every((k) => p.includes(k))); } }
+  for (let i = 0; i < 300; i++) for (const n of [5, 10, 15, 20]) { const p = plan(n); assert.equal(p.length, n); assert.equal(p[0], "same"); assert.equal(p.at(-1), "final"); assert(p.every((k, j) => k !== p[j - 1]), p.join()); if (n > 10) { assert.equal(p[Math.floor(n / 2)], "final"); const mid = p.filter((k) => k !== "same" && k !== "final"); assert(new Set(mid).size === mid.length || n > KINDS.length); } }
   for (let n = 3; n < 9; n++) { const t = pairUp([..."abcdefgh"].slice(0, n)); assert.equal(t.flat().length, n); assert(t.every((x) => x.length > 1 && x.length < 4)); }
 });
 test("tapped rounds", () => {
@@ -42,4 +42,22 @@ test("minority, how many of us, show time", () => {
 test("letter and sentence rounds", () => {
   for (const L of ["en", "es"]) { for (const p of MORE.letter[L]) assert(/ [A-Z]$/.test(p.q) && p.a.every((x) => starts(x, p.q.slice(-1))), p.q); for (const p of MORE.fill[L]) assert(p.q.includes("___") && p.a.length >= 3 && p.a.every((x) => x.length <= 24), p.q); }
   assert(starts("  Perro", "P") && starts("el perro", "P") && !starts("gato", "P"));
+});
+test("the new rounds: trap, exactly two, one must go, what would they do", () => {
+  const g = groups({ a: "x", b: "x", c: "y" }, [], true); assert.deepEqual(score("trap", g), { a: 0, b: 0, c: 2 }); assert.deepEqual(score("trap", groups({ a: "x", b: "y" }, [], true)), { a: 2, b: 2 }); assert.deepEqual(score("trap", groups({ a: "x", b: "x" }, [], true)), { a: 0, b: 0 });
+  assert.deepEqual(score("two", groups({ a: "sun", b: "sun", c: "moon" })), { a: 3, b: 3, c: 0 }); assert.deepEqual(score("two", groups({ a: "sun", b: "sun", c: "sun" })), { a: 0, b: 0, c: 0 });
+  for (const k of ["out", "rather"]) assert.deepEqual(score(k, g), { a: 2, b: 2, c: 0 }); assert.deepEqual(score("pref", g, "a"), { a: 1, b: 2, c: 0 });
+});
+test("a kind of round only comes back once all the others were played, even across games", () => {
+  for (let i = 0; i < 100; i++) { const left = [], all = []; for (let g = 0; g < 4; g++) all.push(...plan(10, Math.random, left).slice(1, -1).filter((k) => k !== "same")); assert.equal(new Set(all.slice(0, KINDS.length)).size, KINDS.length); }
+});
+test("every question is unique, complete and short enough in both languages", () => {
+  let total = 0; const long = [];
+  for (const L of ["en", "es"]) {
+    const lists = { PROMPTS: PROMPTS[L], STAR: STAR[L], ...Object.fromEntries(Object.entries({ ...TAP, ...MORE }).filter(([k]) => k !== "few").map(([k, v]) => [k, v[L]])) };
+    for (const [k, l] of Object.entries(lists)) { const seen = new Set(); for (const p of l) { const q = p.q.toLowerCase(); assert(!seen.has(q), `${L} ${k} repeats ${p.q}`); seen.add(q); if (p.q.length > 95) long.push(p.q); } if (L === "es") total += l.length; }
+    for (const [k, n] of [["rather", 2], ["out", 4], ["spot", 9], ["trap", 5], ["pref", 4]]) for (const p of TAP[k][L]) { assert.equal(new Set(p.a).size, n, p.q); assert(p.a.every((x) => x && x.length <= 40), p.q); }
+    assert(TAP.pref[L].every((p) => p.q.includes("{a}"))); assert(MORE.pics[L].every((p) => p.a.length >= 3)); assert(Object.keys(THEMES).every((k) => PROMPTS[L].filter((p) => p.th === k).length >= 10));
+  }
+  assert.deepEqual(long, []); assert(total >= 800, String(total));
 });

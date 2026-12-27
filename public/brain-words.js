@@ -1,3 +1,4 @@
+import { ADD } from "./brain-more.js"; export { THEMES } from "./brain-more.js";
 // prompt|answers the bots know, most obvious first. Written separately per language, not translated.
 const split = (s) => s.trim().split("\n").map((l) => { const [q, ...a] = l.split("|"); return { q, a }; });
 const en = `The first pizza topping you think of|pepperoni|cheese|mushroom|pineapple
@@ -171,7 +172,8 @@ Lo que {a} salvaría de un incendio|celular|mascota|familia
 En lo que {a} gasta de más|comida|ropa|juegos
 La música que escucha {a}|reggaetón|pop|corridos
 Lo que hace enojar a {a}|ruido|hambre|esperar`;
-export const PROMPTS = { en: split(en), es: split(es) }, STAR = { en: split(starEn), es: split(starEs) };
+const plus = (old, k) => ({ en: [...old.en, ...ADD[k].en], es: [...old.es, ...ADD[k].es] });
+export const PROMPTS = plus({ en: split(en), es: split(es) }, "typed"), STAR = plus({ en: split(starEn), es: split(starEs) }, "star");
 
 // The rounds you tap instead of type.
 const thisEn = `Breakfast in bed|dinner outside
@@ -434,7 +436,7 @@ Llegué tarde por culpa del ___|tráfico|camión|despertador
 Mi superpoder es ___|dormir|comer|volar
 La maestra me encontró con ___|chicle|el celular|dulces
 No confíes en alguien a quien no le gusta ___|la pizza|los perros|la música`;
-const DOTS = "|🔴|🟠|🟡|🟢|🔵|🟣|🟤|⚫|⚪", hues = (s) => split(s.trim().split("\n").map((l) => l + DOTS).join("\n"));
+const DOTS = "|🔴|🟠|🟡|🟢|🔵|🟣|🟤|⚫|⚪", hues = (s) => split(s.trim().split("\n").map((l) => l + DOTS).join("\n")), dot = (l) => l.map((p) => ({ q: p.q, a: DOTS.slice(1).split("|") }));
 const colorEn = `The color of Mondays
 The color of happiness
 The color of math
@@ -539,11 +541,12 @@ Imiten a alguien de aquí
 Ronquen lo más fuerte que puedan
 Griten un gol como en la tele
 Finjan que están atrapados en una caja`;
-const two = (s, f) => split(s).map(({ q, a }) => ({ q: f(q, a[0]), a: [q, a[0][0].toUpperCase() + a[0].slice(1)] }));
+const duel = (l, f) => l.map(({ q, a }) => ({ q: f(q, a[0]), a: [q, a[0][0].toUpperCase() + a[0].slice(1)] })), two = (s, f) => duel(split(s), f), or = { en: (x, y) => `${x} or ${y}?`, es: (x, y) => `¿${x} o ${y}?` }, both = (k) => ({ en: duel(ADD[k].en, or.en), es: duel(ADD[k].es, or.es) });
 export const TAP = {
   this: { en: two(thisEn, (x, y) => `${x} or ${y}?`), es: two(thisEs, (x, y) => `¿${x} o ${y}?`) },
   emoji: { en: split(emoEn), es: split(emoEs) }, who: { en: split(whoEn), es: split(whoEs) }, number: { en: split(numEn), es: split(numEs) },
   color: { en: hues(colorEn), es: hues(colorEs) }, many: { en: split(manyEn), es: split(manyEs) }, act: { en: split(actEn), es: split(actEs) },
 };
-TAP.few = TAP.this;
-export const MORE = { letter: { en: split(letterEn), es: split(letterEs) }, fill: { en: split(fillEn), es: split(fillEs) } };
+{ const more = both("this"); for (const L of ["en", "es"]) { TAP.this[L].push(...more[L]); TAP.color[L].push(...dot(ADD.color[L])); for (const k of ["emoji", "who", "number", "many", "act"]) TAP[k][L].push(...ADD[k][L]); } }
+Object.assign(TAP, { few: TAP.this, rather: both("rather"), spot: ADD.spot, trap: ADD.trap, out: ADD.out, pref: ADD.pref });
+export const MORE = { letter: plus({ en: split(letterEn), es: split(letterEs) }, "letter"), fill: plus({ en: split(fillEn), es: split(fillEs) }, "fill"), pics: ADD.pics };

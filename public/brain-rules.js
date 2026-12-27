@@ -25,6 +25,7 @@ export function groups(answers, merges = [], exact = false) {
 }
 // same/final: a point per person who thought like you. odd: 2 for being alone. target: 2 for reading the star's mind, and the star gets 1 per reader.
 // this: 2 for the bigger side. number: 3 for the closest to the average, 1 for being within 10. duo: 3 if your partner matched.
+// trap: 2 for staying out of the fullest place, where everyone gets 0. two: 3 when exactly two people match.
 // few: 3 for the smaller side. many: 3 for the exact number of people, 1 if one off. act: one point per vote you got.
 export function score(kind, gs, star, teams = [], truth = 0) {
   const pts = {};
@@ -36,23 +37,29 @@ export function score(kind, gs, star, teams = [], truth = 0) {
     for (const g of gs) for (const id of g.ids) pts[id] = off(g) === best ? 3 : off(g) <= 10 ? 1 : 0;
     return pts;
   }
-  if (kind === "this") { const top = Math.max(0, ...gs.map((g) => g.ids.length)), tie = gs.filter((g) => g.ids.length === top).length > 1; for (const g of gs) for (const id of g.ids) pts[id] = tie ? 1 : g.ids.length === top ? 2 : 0; return pts; }
+  if (kind === "trap") { const top = Math.max(0, ...gs.map((g) => g.ids.length)); for (const g of gs) for (const id of g.ids) pts[id] = top > 1 && g.ids.length === top ? 0 : 2; return pts; }
+  if (kind === "two") { for (const g of gs) for (const id of g.ids) pts[id] = g.ids.length === 2 ? 3 : 0; return pts; }
+  if (kind === "this" || kind === "rather" || kind === "out") { const top = Math.max(0, ...gs.map((g) => g.ids.length)), tie = gs.filter((g) => g.ids.length === top).length > 1; for (const g of gs) for (const id of g.ids) pts[id] = tie ? 1 : g.ids.length === top ? 2 : 0; return pts; }
   if (kind === "duo") { for (const g of gs) for (const id of g.ids) pts[id] = (teams.find((x) => x.includes(id)) ?? []).some((m) => m !== id && g.ids.includes(m)) ? 3 : 0; return pts; }
   for (const { ids } of gs) for (const id of ids) {
     const n = ids.length - 1;
-    pts[id] = kind === "odd" ? (n ? 0 : 2) : kind === "target" ? (!ids.includes(star) ? 0 : id === star ? n : 2) : n * (kind === "final" ? 2 : 1);
+    pts[id] = kind === "odd" ? (n ? 0 : 2) : starry(kind) ? (!ids.includes(star) ? 0 : id === star ? n : 2) : n * (kind === "final" ? 2 : 1);
   }
   return pts;
 }
 export const average = (gs) => { const n = gs.reduce((s, g) => s + g.ids.length, 0); return n ? Math.round(gs.reduce((s, g) => s + g.text * g.ids.length, 0) / n) : 0; };
-export const PICK = ["this", "emoji", "who", "number", "color", "few", "many", "act"], KINDS = ["who", "emoji", "target", "this", "duo", "number", "odd", "ban", "fast", "letter", "fill", "color", "few", "many", "act"], ALONE = ["odd", "number", "few", "many", "act"];
+export const PICK = ["this", "emoji", "who", "number", "color", "few", "many", "act", "rather", "out", "spot", "trap", "pref"], KINDS = ["who", "emoji", "target", "this", "duo", "number", "odd", "ban", "fast", "letter", "fill", "color", "few", "many", "act", "rather", "out", "spot", "trap", "pref", "pics", "wheel", "two"], ALONE = ["odd", "number", "few", "many", "act", "trap"];
+export const starry = (kind) => kind === "target" || kind === "pref";
+// The one-line order for each kind of round, shown on the big screen and on every phone.
+export const TIP = { target: "b_write_t", pref: "b_write_t", odd: "b_write_o", ban: "b_write_b", number: "b_write_n", this: "b_write_p", rather: "b_write_p", emoji: "b_write_p", who: "b_write_p", color: "b_write_p", spot: "b_write_p", few: "b_write_f", many: "b_write_m", act: "b_write_v", letter: "b_write_l", fill: "b_write_c", pics: "b_write_i", two: "b_write_2", trap: "b_write_x", out: "b_write_w" };
 // Starts easy, ends double, never the same kind twice in a row. Long games get a double round halfway too.
-export function plan(rounds, rnd = Math.random) {
-  const out = ["same"]; let bag = [];
+// left: kinds not played yet. Pass the same list again and the next game goes on with the ones still missing.
+export function plan(rounds, rnd = Math.random, left = []) {
+  const out = ["same"];
   while (out.length < rounds - 1) {
     if (rounds >= 15 && out.length === Math.floor(rounds / 2)) { out.push("final"); continue; }
-    if (!bag.length) bag = shuffle([...KINDS, ...(out.length > 1 ? ["same"] : [])], rnd);
-    const i = bag.findIndex((k) => k !== out.at(-1)); out.push(bag.splice(Math.max(0, i), 1)[0]);
+    if (!left.length) left.push(...shuffle([...KINDS, ...(out.length > 1 ? ["same"] : [])], rnd));
+    const i = left.findIndex((k) => k !== out.at(-1)); out.push(left.splice(Math.max(0, i), 1)[0]);
   }
   return [...out, "final"];
 }

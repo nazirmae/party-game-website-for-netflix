@@ -1,5 +1,5 @@
 // The Same Brain controller: write once in secret, then the captain can join answers that mean the same.
-import { t } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { sfx } from "./sound.js"; import { banned, starts } from "./brain-rules.js";
+import { t } from "./i18n.js"; import { $, $$, esc, COLORS } from "./util.js"; import { sfx } from "./sound.js"; import { banned, starts, TIP } from "./brain-rules.js";
 export function brainPhone(app, seat, act) {
   let hot = false, shown = "", turn = "", mine = "", sent = false, end = 0, timer = 0, picked = null, S;
   const name = (id) => S.players.find((p) => p.id === id)?.name ?? "";
@@ -19,8 +19,8 @@ export function brainPhone(app, seat, act) {
     if (S.phase === "show") return big("🎭", esc(S.prompt));
     if (S.phase === "intro") return big(t("b_" + S.kind, a), S.star === seat.id ? t("b_you") : S.kind === "duo" ? t("b_mate", { a: mates() }) : t("b_" + S.kind + "_d", a));
     if (S.phase === "write" && !done) {
-      const tip = S.star === seat.id ? "b_you" : { target: "b_write_t", odd: "b_write_o", ban: "b_write_b", number: "b_write_n", this: "b_write_p", emoji: "b_write_p", who: "b_write_p", color: "b_write_p", few: "b_write_f", many: "b_write_m", act: "b_write_v", letter: "b_write_l", fill: "b_write_c", duo: "b_mate" }[S.kind] ?? "b_write"; if (S.ban) a.a = `<b class="no">${esc(S.ban)}</b>`; if (S.letter) a.a = `<b class="ltr">${esc(S.letter)}</b>`; if (S.kind === "duo") a.a = mates();
-      const top = `${bar}<div class="ph-clock"><i></i></div><div class="gr"><p class="tip">${t(tip, a)}</p><h2>${esc(S.prompt)}</h2>`;
+      const tip = S.star === seat.id ? "b_you" : (S.kind === "duo" ? "b_mate" : TIP[S.kind]) ?? "b_write"; if (S.ban) a.a = `<b class="no">${esc(S.ban)}</b>`; if (S.letter) a.a = `<b class="ltr">${esc(S.letter)}</b>`; if (S.kind === "duo") a.a = mates();
+      const top = `${bar}<div class="ph-clock"><i></i></div><div class="gr"><p class="tip">${t(tip, a)}</p>${S.kind === "rather" ? "" : `<h2${S.kind === "pics" ? " class=\"bw-pq\"" : ""}>${esc(S.prompt)}</h2>`}`;
       if (S.kind === "many") {
         app.innerHTML = `${top}<p class="tip">1. ${t("b_you1")}</p><div class="picks p-yn"><button data-y="y">👍 ${t("b_yes1")}</button><button data-y="n">👎 ${t("b_no1")}</button></div><p class="tip">2. ${t("b_guess")}</p><div class="picks p-num">${Array.from({ length: S.players.length + 1 }, (_, i) => `<button data-g="${i}">${i}</button>`).join("")}</div><button class="btn gold go" disabled>${t("lock")}</button></div>`; x2();
         let y = "", g = ""; const mark = (q, b) => { $$(q, app).forEach((x) => x.classList.toggle("chosen1", x === b)); $(".go", app).disabled = !(y && g); sfx("tap"); };
@@ -35,7 +35,7 @@ export function brainPhone(app, seat, act) {
         app.innerHTML = `${top}<form><output class="num">50</output><input class="ans" type="range" min="0" max="100" value="50" aria-label="${t("ans")}"><div class="ends"><span>0</span><span>100</span></div><button class="btn gold go" disabled>${t("lock")}</button></form></div>`; x2();
         const f = $(".ans", app); f.oninput = () => { f.dataset.moved = 1; $(".num", app).textContent = f.value; $(".go", app).disabled = false; }; $("form", app).onsubmit = (e) => { e.preventDefault(); send(); }; return;
       }
-      app.innerHTML = `${bar}<div class="ph-clock"><i></i></div><div class="gr"><p class="tip">${t(tip, a)}</p><h2>${esc(S.prompt)}</h2><form><input class="ans" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="${t("ans")}" placeholder="${t("ans")}"><p class="err" role="alert"></p><button class="btn gold go">${t("lock")}</button></form></div>`; x2();
+      app.innerHTML = `${bar}<div class="ph-clock"><i></i></div><div class="gr"><p class="tip">${t(tip, a)}</p><h2${S.kind === "pics" ? " class=\"bw-pq\"" : ""}>${esc(S.prompt)}</h2><form><input class="ans" maxlength="24" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="${t("ans")}" placeholder="${t("ans")}"><p class="err" role="alert"></p><button class="btn gold go">${t("lock")}</button></form></div>`; x2();
       $("form", app).onsubmit = (e) => { e.preventDefault(); send(); }; return $(".ans", app).focus();
     }
     if (S.phase === "write") return big(mine ? `“${esc(mine)}”` : t("locked"), t("b_shh"));
