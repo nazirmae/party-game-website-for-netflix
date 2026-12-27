@@ -1,20 +1,20 @@
 import { t, list, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, sleep, stayAwake, COLORS, AVATARS } from "./util.js";
 import { ship, chest, scene, frontWave } from "./art.js"; import qrcode from "./qrcode.js"; import * as snd from "./sound.js";
 import { planTwists, makeChests, resolve, botPick, validPick, RAIDS, GUARDS } from "./rules.js";
-import { home } from "./main.js";
+import { home, launch } from "./main.js";
 const { sfx } = snd, PICK = 25000, GRACE = 2500, BOTS = ["Barnaby", "Marina", "Salty", "Coco", "Pepe", "Pearl", "Rusty"];
 
 export function runHost(app, room) {
-  const G = room.game ?? { game: 1, phase: "lobby", round: 0, rounds: 8, players: [], twists: [], chests: [], picks: {}, gone: [] };
+  const G = room.game ?? { ...{ game: 1, phase: "lobby", round: 0, rounds: 8, players: [], twists: [], chests: [], picks: {}, gone: [] }, ...room.seed };
   let v = Date.now(), dirty = true, busy = false, slots = [], kick = [], end = 0, over = false, last = 0, bad = 0, run = 0, startAsked = false;
   stayAwake();
   const turn = () => `${G.game}-${G.phase === "lobby" ? 0 : G.phase === "podium" ? "end" : G.round}`;
   const P = (id) => G.players.find((p) => p.id === id), nm = (id) => `<b style="--c:${COLORS[P(id).col]}">${esc(P(id).name)}</b>`;
   const twist = () => G.twists[G.round - 1] ?? "calm", captain = () => G.players.find((p) => !p.bot)?.id ?? null;
-  const keep = () => saved.set("gpHost", { code: room.code, gid: room.gid, key: room.key, at: room.at, game: G });
+  const keep = () => saved.set("gpHost", { code: room.code, gid: room.gid, key: room.key, at: room.at, app: "pirates", game: G });
   function publicState() {
     const hide = G.phase === "reveal";
-    return { v: ++v, lang: getLang(), phase: G.phase, turn: turn(), round: G.round, rounds: G.rounds, twist: twist(), time: PICK, left: Math.max(0, end - Date.now()), captain: captain(), gone: G.gone,
+    return { app: "pirates", v: ++v, lang: getLang(), phase: G.phase, turn: turn(), round: G.round, rounds: G.rounds, twist: twist(), time: PICK, left: Math.max(0, end - Date.now()), captain: captain(), gone: G.gone,
       chests: G.phase === "pick" ? G.chests.map((c) => ({ v: c.fog ? null : c.v })) : [], locked: Object.keys(G.picks),
       players: G.players.map((p) => ({ id: p.id, name: p.name, av: p.av, col: p.col, gold: hide ? p.was : p.gold, delta: p.gold - p.was, raids: p.raids, guards: p.guards })) };
   }
@@ -89,7 +89,8 @@ export function runHost(app, room) {
       <div class="crew">${G.players.length ? G.players.map((p) => `<button data-kick="${esc(p.id)}" style="--c:${COLORS[p.col]}" title="${t("kick")}"><span>${esc(p.av)}</span>${esc(p.name)}</button>`).join("") : `<p>${t("waiting")}</p>`}</div>
       <div class="lob-b"><button class="btn gold" data-start ${G.players.length < 2 ? "disabled" : ""}>${G.players.length < 2 ? t("need") : t("ready")}</button><button class="btn" data-bot ${G.players.length > 7 ? "disabled" : ""}>${t("addbot")}</button></div></div>
       <div class="lob-r"><svg class="qr" viewBox="-3 -3 ${n + 6} ${n + 6}" role="img" aria-label="${t("scan")}"><path d="${d}"/></svg><p>${t("scan")}<br>${t("or")} <b>${esc(location.host)}</b></p><div class="code">${esc(room.code)}</div>
-      <div class="opts"><span>${t("rounds")}</span>${[5, 8, 10].map((r) => `<button data-r="${r}" aria-pressed="${G.rounds === r}">${r}</button>`).join("")}<button data-lang>${t("lang")}</button></div></div>`, "lobby");
+      <div class="opts"><span>${t("rounds")}</span>${[5, 8, 10].map((r) => `<button data-r="${r}" aria-pressed="${G.rounds === r}">${r}</button>`).join("")}<button data-lang>${t("lang")}</button></div>${["potato", "carnage"].map((o) => `<button class="link" data-switch="${o}">${t("switch", { a: t(o) })}</button>`).join("")}</div>`, "lobby");
+    $$("[data-switch]").forEach((b) => b.onclick = () => { snd.unlock(); over = true; launch(b.dataset.switch, { ...room, game: null, seed: { game: G.game + 1, gone: G.gone } }); });
     $("[data-start]").onclick = () => { snd.unlock(); start(); };
     $("[data-bot]").onclick = () => { snd.unlock(); const used = G.players.map((p) => p.name), name = BOTS.find((b) => !used.includes(b)), av = AVATARS.find((a) => !G.players.some((p) => p.av === a));
       add({ id: "bot" + Math.random().toString(36).slice(2, 9), bot: true, name, av }); sfx("join"); drawLobby(); changed(); };
@@ -110,7 +111,7 @@ export function runHost(app, room) {
   async function voyage(resume) {
     const me = ++run, wait = async (ms) => { await sleep(ms); if (me !== run || over) throw "stop"; };
     try {
-      frame(); snd.playMusic(true); let skip = resume;
+      frame(); snd.playMusic("pirates"); let skip = resume;
       while (skip || G.round < G.rounds) {
         if (!skip) { G.round++; G.chests = makeChests(G.players.length, twist()); G.picks = {}; G.players.forEach((p) => (p.was = p.gold)); G.phase = "intro"; }
         ui.isl.textContent = G.round === G.rounds ? t("last") : t("island", { a: G.round, b: G.rounds }); drawFleet();

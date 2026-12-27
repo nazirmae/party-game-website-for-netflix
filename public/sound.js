@@ -21,20 +21,30 @@ const FX = {
   coin: (n) => [988, 1319, 1568, 2093].forEach((f, i) => note(f, n + i * 0.06, 0.25, "triangle", 0.16)), split: (n) => [784, 988].forEach((f, i) => note(f, n + i * 0.1, 0.25)),
   crash: (n) => { noise(n, 0.5, 0.7, 900); note(180, n, 0.5, "sawtooth", 0.15, 50); }, boom: (n) => { noise(n, 0.8, 1, 500); note(110, n, 0.6, "sine", 0.6, 35); },
   curse: (n) => [330, 311, 294, 220].forEach((f, i) => note(f, n + i * 0.16, 0.35, "sawtooth", 0.1)), block: (n) => { note(1400, n, 0.3, "square", 0.1, 700); noise(n, 0.15, 0.4, 5000); },
+  fuse: (n) => noise(n, 0.05, 0.25, 3500), throw: (n) => note(300, n, 0.35, "sine", 0.25, 900), nope: (n) => [196, 156].forEach((f, i) => note(f, n + i * 0.16, 0.25, "square", 0.1)),
   win: (n) => [523, 523, 523, 698, 880, 784, 698, 880, 1047].forEach((f, i) => note(f, n + i * 0.16, 0.4, "triangle", 0.22)),
 };
 export const sfx = (k) => { if (ctx && on) FX[k](ctx.currentTime + 0.01); };
 // An original 6/8 jig in D minor: melody and bass, one entry per eighth note.
 const M = "D4 F4 A4 D5 - A4 C5 A4 F4 G4 - - E4 G4 C5 E5 - C5 D5 A4 F4 A4 - - D4 F4 A4 D5 - E5 F5 E5 D5 C5 - A4 G4 A4 G4 F4 E4 C4 D4 - - D4 - -".split(" ");
-const B = ["D3", "F3", "C3", "D3", "D3", "A2", "C3", "D3"], S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9 };
+const B = ["D3", "F3", "C3", "D3", "D3", "A2", "C3", "D3"], S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const hz = (s) => 440 * 2 ** ((S[s[0]] + (+s[1] + 1) * 12 - 69) / 12);
+const TUNES = {
+  pirates: { m: M, b: B, bar: 6, step: 0.165 },
+  // Original two-beat bounce in A minor for Hot Potato.
+  // Original slow creep for Carnage.
+  carnage: { m: "E4 - - - F4 - - - E4 - B3 - C4 - - - E4 - - - G4 - F4 - E4 - - - - - - -".split(" "), b: ["E2", "F2", "A2", "B2"], bar: 8, step: 0.26 },
+  potato: { m: "A4 - C5 A4 E5 - C5 - B4 - D5 B4 F5 - D5 - A4 C5 E5 A5 G5 E5 C5 - B4 D5 G4 B4 A4 - A4 -".split(" "), b: ["A2", "A2", "D3", "D3", "A2", "C3", "G2", "A2"], bar: 4, step: 0.15 },
+};
+let current = "pirates";
 export function playMusic(yes) {
+  if (TUNES[yes]) current = yes; const T = TUNES[current], len = T.m.length;
   clearInterval(tune); tune = null; if (!yes || !ctx || !music || !on) return;
   let i = 0, at = ctx.currentTime + 0.1;
   tune = setInterval(() => { if (at < ctx.currentTime) at = ctx.currentTime + 0.05;
     while (at < ctx.currentTime + 0.4) {
-      const m = M[i % 48], b = hz(B[Math.floor((i % 48) / 6)]); if (m !== "-") note(hz(m), at, 0.22, "square", 0.022);
-      if (i % 6 === 0) note(b, at, 0.35, "triangle", 0.12); if (i % 6 === 3) note(b * 1.5, at, 0.25, "triangle", 0.08); at += 0.165; i++;
+      const m = T.m[i % len], b = hz(T.b[Math.floor((i % len) / T.bar)]); if (m !== "-") note(hz(m), at, 0.22, "square", 0.022);
+      if (i % T.bar === 0) note(b, at, 0.35, "triangle", 0.12); if (i % T.bar === T.bar / 2) note(b * 1.5, at, 0.25, "triangle", 0.08); at += T.step; i++;
     } }, 120);
 }
 export function toggle(k) { if (k === "sound") on = !on; else music = !music; }

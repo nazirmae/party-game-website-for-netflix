@@ -11,7 +11,7 @@ http.createServer(async (q, s) => {
     const url = new URL(q.url, `http://localhost:${PORT}`);
     if (url.pathname.startsWith("/api/")) {
       const body = []; for await (const c of q) body.push(c);
-      const r = await handle(new Request(url, { method: q.method, body: q.method === "POST" ? Buffer.concat(body) : undefined }), store);
+      const r = await handle(new Request(url, { method: q.method, headers: { "x-seat": q.headers["x-seat"] ?? "" }, body: q.method === "POST" ? Buffer.concat(body) : undefined }), store);
       s.writeHead(r.status, Object.fromEntries(r.headers)); return s.end(await r.text());
     }
     const f = path.join(root, url.pathname === "/" ? "index.html" : url.pathname);

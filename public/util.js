@@ -4,10 +4,10 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const $ = (q, el = document) => el.querySelector(q);
 export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
-export async function api(op, body) {
+export async function api(op, body, headers) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
   try {
-    const r = await fetch(body ? `/api/${op}` : op, body ? { method: "POST", body: JSON.stringify(body), signal: ctl.signal } : { signal: ctl.signal });
+    const r = await fetch(body ? `/api/${op}` : op, body ? { method: "POST", body: JSON.stringify(body), signal: ctl.signal } : { signal: ctl.signal, headers });
     const j = await r.json();
     if (!r.ok) throw Object.assign(new Error(j.error), { code: j.error });
     return j;

@@ -1,12 +1,12 @@
 import { t, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, stayAwake, COLORS } from "./util.js"; import { chest } from "./art.js"; import { sfx, unlock } from "./sound.js";
-import { joinForm } from "./main.js";
+import { joinForm } from "./main.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js";
 export function runPhone(app, seat) {
   let S = null, sel = null, locked = null, whom = false, deadline = 0, shown = "", fails = 0, dead = false, lastV = -1, lastNew = Date.now(), notice = "";
   app.className = "phone"; app.innerHTML = `<div class="ph-wait"><h2>…</h2></div>`; stayAwake();
   addEventListener("pointerdown", unlock, { once: true });
   const leave = (msg) => { dead = true; saved.set("gpSeat", null); joinForm(seat.code, msg); };
-  const act = async (kind, to = "") => {
-    const body = { ...seat, act: { turn: S.turn, kind, to: String(to) } };
+  const act = async (kind, to = "", more) => {
+    const body = { ...seat, act: { turn: S.turn, kind, to: String(to), ...more } };
     for (let i = 0; i < 4; i++) { try { await api("act", body); return true; } catch (e) { if (e.code === "not_you") { leave(t("gone")); return false; } await new Promise((r) => setTimeout(r, 400)); } }
     return false;
   };
@@ -14,18 +14,21 @@ export function runPhone(app, seat) {
     if (!sel || locked) return; const mine = (locked = { ...sel, turn: S.turn }); saved.set("gpPick", mine); sfx("lock"); navigator.vibrate?.(40); draw();
     if (!(await act(mine.kind, mine.to)) && !dead && locked === mine) { locked = null; notice = t("net"); draw(); }
   };
+  const own = { potato: potatoPhone(app, seat, act), carnage: carnagePhone(app, seat, act) }; let hand = null;
   function draw() {
     if (dead || !S) return;
     if (S.lang !== getLang()) setLang(S.lang);
-    const me = S.players.find((p) => p.id === seat.id), key = JSON.stringify([S.phase, S.turn, S.captain, me, sel, locked, whom, S.players.length, S.lang, notice]);
-    if (key === shown) return; shown = key;
+    const me = S.players.find((p) => p.id === seat.id), key = JSON.stringify([S.app, S.phase, S.turn, S.captain, me, sel, locked, whom, S.players.length, S.lang, notice]);
+    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; app.classList.toggle("spudly", S.app === "potato"); app.classList.toggle("grim", S.app === "carnage");
+    if (!hot) app.classList.remove("hotnow");
     const col = me ? COLORS[me.col] : "#ffc52e"; app.style.setProperty("--me", col);
-    const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(seat.av)} ${esc(seat.name)}</b>${me && S.phase !== "lobby" ? `<b class="purse">${me.gold} ${t("gold")}</b>` : `<b>${esc(seat.code)}</b>`}</header>`;
+    const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(seat.av)} ${esc(seat.name)}</b>${me && S.app === "pirates" && S.phase !== "lobby" ? `<b class="purse">${me.gold} ${t("gold")}</b>` : `<b>${esc(seat.code)}</b>`}</header>`;
     const big = (h, p, extra = "") => (app.innerHTML = `${bar}<div class="ph-wait"><div class="ph-av">${esc(seat.av)}</div><h2>${h}</h2><p>${p}</p>${notice ? `<p class="err" role="alert">${notice}</p>` : ""}${extra}</div>`);
     if (!me) return big(t("ph_wait", { a: esc(seat.name) }), t(S.phase === "lobby" ? "ph_wait2" : "ph_late"));
     if (S.phase === "lobby") {
-      big(t("ph_wait", { a: esc(me.name) }), cap ? t("ph_cap") : t("ph_wait2"), cap ? `<button class="btn gold big" ${S.players.length < 2 ? "disabled" : ""}>${S.players.length < 2 ? t("need") : t("ready")}</button>` : "");
-    } else if (S.phase === "podium") {
+      big(t("ph_wait", { a: esc(me.name) }), cap ? t("ph_cap") : t("ph_wait2"), cap ? `<button class="btn gold big" ${S.players.length < (S.min ?? 2) ? "disabled" : ""}>${S.players.length < (S.min ?? 2) ? t(S.app === "carnage" ? "c_need" : "need") : t("play")}</button>` : "");
+    } else if (hot) own[S.app](S, bar, big, fresh, hand);
+    else if (S.phase === "podium") {
       const place = 1 + S.players.filter((p) => p.gold > me.gold).length;
       big(place === 1 ? "👑" : t("place", { n: place }), `${me.gold} ${t("gold")}`, cap ? `<button class="btn gold big">${t("again")}</button>` : "");
     } else if (S.phase === "intro") big(t(S.twist), t(S.twist + "_d"));
@@ -48,14 +51,14 @@ export function runPhone(app, seat) {
       const foe = S.players.find((p) => p.id === locked.to);
       big(t("locked"), t("locked_d"), `<p class="chosen">${locked.kind === "chest" ? `${t("chestn", { n: +locked.to + 1 })} · ${S.chests[locked.to]?.v ?? "?"}` : locked.kind === "raid" ? `⚔️ ${esc(foe?.name ?? "")}` : `🛡️ ${t("ph_guard")}`}</p>`);
     } else big(t("ph_look"), "");
-    const go = $(".ph-wait .big"); if (go) go.onclick = async () => { go.disabled = true; if (!(await act("start"))) go.disabled = false; };
+    const go = $(".ph-wait .big"); if (go && fresh) go.onclick = async () => { go.disabled = true; if (!(await act("start"))) go.disabled = false; };
   }
   function clock() { const i = $(".ph-clock i"); if (i) i.style.transform = `scaleX(${Math.max(0, Math.min(1, (deadline - Date.now()) / (S.time || 1)))})`; }
   setInterval(() => { if (dead || S?.phase !== "pick") return; clock(); if (!locked && sel && deadline - Date.now() < 300) lock(); }, 150);
   (async function poll() {
     while (!dead) {
       try {
-        const { state } = await api(`/api/state?code=${seat.code}&gid=${seat.gid}`); fails = 0;
+        const { state, mine } = await api(`/api/state?code=${seat.code}&gid=${seat.gid}`, null, { "x-seat": `${seat.slot}.${seat.token}` }); if (state?.secret && !mine && state.players.some((p) => p.id === seat.id)) { await new Promise((r) => setTimeout(r, 300)); continue; } hand = mine; fails = 0;
         if (state && !dead) {
           if (state.v !== lastV) { lastV = state.v; lastNew = Date.now(); }
           if (state.gone?.includes(seat.id)) return leave(t("gone"));
@@ -64,7 +67,7 @@ export function runPhone(app, seat) {
           S = state; notice = Date.now() - lastNew > 40000 ? t("lost") : ""; draw();
         }
       } catch { if (++fails === 4) { notice = t("net"); shown = ""; draw(); } }
-      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : 900));
+      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : S?.app === "potato" && S.phase === "play" ? 400 : 900));
     }
   })();
 }
