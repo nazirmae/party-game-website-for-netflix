@@ -1,8 +1,10 @@
 // Pure rules for Same Brain: no screen, no network.
 import { shuffle } from "./rules.js"; import { norm } from "./potato-rules.js";
-export const key = (s) => { const w = norm(s); return w || String(s ?? "").trim(); };
+export const key = (s) => typed(s);
+const typed = (s) => { const w = norm(s); return w || String(s ?? "").trim(); };
 // One slip of the keyboard, only on longer words, so house and mouse stay apart.
-export function near(a, b) {
+export const near = (a, b) => close(a, b);
+function close(a, b) {
   if (a === b) return true;
   if (Math.min(a.length, b.length) < 6 || a[0] !== b[0] || Math.abs(a.length - b.length) > 1) return false;
   let i = 0; while (i < a.length && a[i] === b[i]) i++;
@@ -10,25 +12,49 @@ export function near(a, b) {
   return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
 }
 // answers: {id: text}. merges: [[id, id]] joined by hand. Biggest group first.
-export function groups(answers, merges = []) {
+// exact: picked answers (emoji, people, numbers) are compared as they are, never by spelling.
+export function groups(answers, merges = [], exact = false) {
+  const key = exact ? (s) => String(s ?? "") : (s) => typed(s), near = (a, b) => !exact && close(a, b);
   const ids = Object.keys(answers).filter((id) => key(answers[id])), up = Object.fromEntries(ids.map((id) => [id, id]));
   const top = (id) => (up[id] === id ? id : top(up[id])), join = (a, b) => { if (up[a] && up[b]) up[top(b)] = top(a); };
   const same = {}; for (const id of ids) { const k = key(answers[id]); if (same[k]) join(same[k], id); else same[k] = id; }
   const words = Object.keys(same); words.forEach((a, i) => words.slice(i + 1).forEach((b) => { if (near(a, b)) join(same[a], same[b]); }));
   merges.forEach(([a, b]) => join(a, b));
   const by = {}; for (const id of ids) (by[top(id)] ??= []).push(id);
-  return Object.values(by).map((g) => { const n = {}; g.forEach((id) => { const s = answers[id].trim().toLowerCase(); n[s] = (n[s] ?? 0) + 1; }); return { text: Object.keys(n).sort((a, b) => n[b] - n[a])[0], ids: g }; }).sort((a, b) => b.ids.length - a.ids.length);
+  return Object.values(by).map((g) => { const n = {}; g.forEach((id) => { const s = exact ? answers[id] : answers[id].trim().toLowerCase(); n[s] = (n[s] ?? 0) + 1; }); return { text: Object.keys(n).sort((a, b) => n[b] - n[a])[0], ids: g }; }).sort((a, b) => b.ids.length - a.ids.length);
 }
 // same/final: a point per person who thought like you. odd: 2 for being alone. target: 2 for reading the star's mind, and the star gets 1 per reader.
-export function score(kind, gs, star) {
+// this: 2 for the bigger side. number: 3 for the closest to the average, 1 for being within 10. duo: 3 if your partner matched.
+export function score(kind, gs, star, teams = []) {
   const pts = {};
+  if (kind === "number") {
+    const mid = average(gs), off = (g) => Math.abs(+g.text - mid), best = Math.min(...gs.map(off));
+    for (const g of gs) for (const id of g.ids) pts[id] = off(g) === best ? 3 : off(g) <= 10 ? 1 : 0;
+    return pts;
+  }
+  if (kind === "this") { const top = Math.max(0, ...gs.map((g) => g.ids.length)), tie = gs.filter((g) => g.ids.length === top).length > 1; for (const g of gs) for (const id of g.ids) pts[id] = tie ? 1 : g.ids.length === top ? 2 : 0; return pts; }
+  if (kind === "duo") { for (const g of gs) for (const id of g.ids) pts[id] = (teams.find((x) => x.includes(id)) ?? []).some((m) => m !== id && g.ids.includes(m)) ? 3 : 0; return pts; }
   for (const { ids } of gs) for (const id of ids) {
     const n = ids.length - 1;
     pts[id] = kind === "odd" ? (n ? 0 : 2) : kind === "target" ? (!ids.includes(star) ? 0 : id === star ? n : 2) : n * (kind === "final" ? 2 : 1);
   }
   return pts;
 }
-export const kindOf = (round, rounds) => (round >= rounds ? "final" : ["same", "target", "odd"][(round - 1) % 3]);
+export const average = (gs) => { const n = gs.reduce((s, g) => s + g.ids.length, 0); return n ? Math.round(gs.reduce((s, g) => s + g.text * g.ids.length, 0) / n) : 0; };
+export const PICK = ["this", "emoji", "who", "number"], KINDS = ["who", "emoji", "target", "this", "duo", "number", "odd", "ban", "fast"];
+// Starts easy, ends double, never the same kind twice in a row. Long games get a double round halfway too.
+export function plan(rounds, rnd = Math.random) {
+  const out = ["same"]; let bag = [];
+  while (out.length < rounds - 1) {
+    if (rounds >= 15 && out.length === Math.floor(rounds / 2)) { out.push("final"); continue; }
+    if (!bag.length) bag = shuffle([...KINDS, ...(out.length > 1 ? ["same"] : [])], rnd);
+    const i = bag.findIndex((k) => k !== out.at(-1)); out.push(bag.splice(Math.max(0, i), 1)[0]);
+  }
+  return [...out, "final"];
+}
+// Pairs; one group of three when the numbers are odd.
+export function pairUp(ids, rnd = Math.random) { const a = shuffle(ids, rnd), out = []; while (a.length) out.push(a.splice(0, a.length === 3 ? 3 : 2)); return out; }
+export const banned = (text, word) => { const w = key(word), k = key(text); return near(k, w) || k.split(" ").some((x) => near(x, w)); };
 export function pickStar(players, had, rnd = Math.random) {
   const real = players.filter((p) => !p.bot).map((p) => p.id); if (!real.length) return null;
   const times = (id) => had.filter((x) => x === id).length, least = Math.min(...real.map(times)); return shuffle(real.filter((id) => times(id) === least), rnd)[0];

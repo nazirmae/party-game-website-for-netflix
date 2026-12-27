@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict";
-import { groups, score, near, kindOf, pickStar, twins, key } from "../public/brain-rules.js"; import { PROMPTS, STAR } from "../public/brain-words.js";
+import { groups, score, near, plan, pairUp, banned, average, KINDS, pickStar, twins, key } from "../public/brain-rules.js"; import { PROMPTS, STAR, TAP } from "../public/brain-words.js";
 const sizes = (g) => g.map((x) => x.ids.length);
 test("answers group through case, accents, plurals and one typo", () => {
   assert.deepEqual(sizes(groups({ a: "Pepperoni", b: "peperoni", c: "PEPPERONI!", d: "ham" })), [3, 1]); assert.deepEqual(sizes(groups({ a: "Plátano", b: "platanos", c: "platnao" })), [3]);
@@ -15,10 +15,23 @@ test("scoring", () => {
   assert.deepEqual(score("target", g, "a"), { a: 2, b: 2, c: 2, d: 0 }); assert.deepEqual(score("target", g, "d"), { a: 0, b: 0, c: 0, d: 0 }); assert.deepEqual(score("target", g, "nobody"), { a: 0, b: 0, c: 0, d: 0 });
 });
 test("rounds, stars, twins", () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((r) => kindOf(r, 5)), ["same", "target", "odd", "same", "final"]);
   const ps = [{ id: "a" }, { id: "b" }, { id: "z", bot: true }], had = []; for (let i = 0; i < 4; i++) had.push(pickStar(ps, had)); assert.deepEqual([...had].sort(), ["a", "a", "b", "b"]); assert.equal(pickStar([{ id: "z", bot: true }], []), null);
   assert.equal(twins({ "a|b": 1 }), null); assert.deepEqual(twins({ "a|b": 1, "b|c": 3 }), { ids: ["b", "c"], n: 3 });
 });
 test("prompts are complete in both languages", () => {
   for (const L of ["en", "es"]) { assert(PROMPTS[L].length >= 40 && STAR[L].length >= 20); for (const p of [...PROMPTS[L], ...STAR[L]]) { assert(p.a.length >= 3, p.q); assert(p.a.every((x) => x && x.length <= 24), p.q); } assert(STAR[L].every((p) => p.q.includes("{a}"))); assert.equal(new Set(PROMPTS[L].map((p) => p.q)).size, PROMPTS[L].length); }
+});
+test("game plans", () => {
+  for (let i = 0; i < 300; i++) for (const n of [5, 10, 15, 20]) { const p = plan(n); assert.equal(p.length, n); assert.equal(p[0], "same"); assert.equal(p.at(-1), "final"); assert(p.every((k, j) => k !== p[j - 1]), p.join()); if (n > 10) { assert.equal(p[Math.floor(n / 2)], "final"); assert(KINDS.every((k) => p.includes(k))); } }
+  for (let n = 3; n < 9; n++) { const t = pairUp([..."abcdefgh"].slice(0, n)); assert.equal(t.flat().length, n); assert(t.every((x) => x.length > 1 && x.length < 4)); }
+});
+test("tapped rounds", () => {
+  assert.equal(groups({ a: "8c6285a069", b: "8c6285a068" }, [], true).length, 2); assert.equal(groups({ a: "❤️", b: "💔", c: "❤️" }, [], true).length, 2);
+  const n = groups({ a: "0", b: "50", c: "58", d: "100" }, [], true); assert.equal(average(n), 52); assert.deepEqual(score("number", n), { a: 0, b: 3, c: 1, d: 0 });
+  assert.deepEqual(score("this", groups({ a: "x", b: "x", c: "y" }, [], true)), { a: 2, b: 2, c: 0 }); assert.deepEqual(score("this", groups({ a: "x", c: "y" }, [], true)), { a: 1, c: 1 });
+  assert.deepEqual(score("duo", groups({ a: "sun", b: "sun", c: "sun", d: "moon" }), null, [["a", "b"], ["c", "d"]]), { a: 3, b: 3, c: 0, d: 0 });
+});
+test("forbidden words", () => { for (const w of ["Pizza", "pizzas", "la pizza", "pizza de queso"]) assert(banned(w, "pizza"), w); for (const w of ["pasta", "tacos"]) assert(!banned(w, "pizza"), w); });
+test("tap prompts: same amount in both languages, no repeats", () => {
+  for (const k of ["this", "emoji", "who", "number"]) for (const L of ["en", "es"]) { const l = TAP[k][L]; assert.equal(l.length, TAP[k][L === "en" ? "es" : "en"].length); assert(l.length >= 18); assert.equal(new Set(l.map((p) => p.q)).size, l.length); if (k === "this") assert(l.every((p) => p.a.length === 2 && p.a.every((x) => x.length <= 40))); if (k === "emoji") assert(l.every((p) => new Set(p.a).size === 6), l.find((p) => new Set(p.a).size !== 6)?.q); }
 });
