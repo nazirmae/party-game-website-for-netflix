@@ -1,5 +1,5 @@
 // The Last One Standing controller. Each phone times its own challenge, so a slow connection never costs anybody a heart.
-import { t } from "./i18n.js"; import { $, $$, esc, COLORS, sleep } from "./util.js"; import { sfx } from "./sound.js"; import { critter, heart } from "./last-art.js"; import { LIMIT, WRONG, INKS, pack } from "./last-rules.js";
+import { t } from "./i18n.js"; import { $, $$, esc, COLORS, sleep } from "./util.js"; import { sfx } from "./sound.js"; import { critter, heart } from "./last-art.js"; import { LIMIT, WRONG, INKS, pack } from "./last-rules.js"; import { more } from "./last-more.js";
 export function lastPhone(app, seat, act) {
   let ran = "", shown = "", cur = null, S = null;
   const buzz = (x) => navigator.vibrate?.(x), down = (e, f) => (e.onpointerdown = (ev) => { ev.preventDefault(); f(ev); });
@@ -8,14 +8,15 @@ export function lastPhone(app, seat, act) {
     app.innerHTML = `${bar}<div class="ls"><p class="ls-how">${t("x_" + kind + "_d", { n: kind === "stop" ? q.target / 1000 : q.e ?? "" })}</p><div class="ls-b"><div class="ls-3">3</div></div></div>`; const box = $(".ls-b", app);
     const finish = async (n, ok = true) => {
       if (!live()) return; over = true; buzz(ok ? 60 : [80, 60, 160]); sfx(ok ? "lock" : "nope"); box.classList.add("done2"); if (!ok) box.classList.add("fail2"); await sleep(ok ? 350 : 900); if (cur !== id) return;
-      box.innerHTML = `<div class="ls-3">${ok ? "✅" : kind === "balloon" ? "💥" : "❌"}</div><p class="ls-w">${t("ph_look")}</p>`;
+      box.innerHTML = `<div class="ls-3">${ok ? "✅" : kind === "balloon" || kind === "brake" ? "💥" : "❌"}</div><p class="ls-w">${t("ph_look")}</p>`;
       while (cur === id && !(await act("score", "", { n: Math.max(0, Math.round(n)), k: ok ? 1 : 0 }))) await sleep(1000);
     };
-    if (kind !== "count") for (const n of [3, 2, 1]) { $(".ls-3", box).textContent = n; sfx("tick"); await sleep(550); if (!live()) return; }
-    t0 = now(); setTimeout(() => { if (live() && kind !== "tap") finish(0, false); }, LIMIT[kind]);
+    if (kind !== "count" && kind !== "parade") for (const n of [3, 2, 1]) { $(".ls-3", box).textContent = n; sfx("tick"); await sleep(550); if (!live()) return; }
+    t0 = now(); let outOf = () => finish(0, false); setTimeout(() => { if (live() && kind !== "tap") outOf(); }, LIMIT[kind]);
     let slip = 0; const wrong = (b) => { slip += WRONG; sfx("nope"); buzz(150); b?.classList.remove("no2"); void b?.offsetWidth; b?.classList.add("no2"); const p = document.createElement("i"); p.className = "ls-pen"; p.textContent = "+1 s"; box.append(p); setTimeout(() => p.remove(), 700); }, good = () => { sfx("tap"); buzz(20); };
     const dots = (i, n) => `<div class="ls-d">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? "on" : ""}"></i>`).join("")}</div>`;
     ({
+      ...more({ box, q, live, now, ms, finish, wrong, good, dots, down, buzz, slip: () => slip, late: (f) => (outOf = f) }),
       tap() { let n = 0; box.innerHTML = `<button class="ls-big"><b>0</b><span>${t("x_go")}</span></button><div class="ls-bar"><i></i></div>`; $(".ls-bar i", box).style.animationDuration = LIMIT.tap + "ms"; const b = $(".ls-big", box); down(b, () => { if (!live()) return; n++; $("b", b).textContent = n; b.classList.toggle("odd2"); if (n % 5 === 0) sfx("tap"); }); setTimeout(() => finish(n, n > 0), LIMIT.tap); },
       stop() { box.innerHTML = `<button class="ls-big red2"><b>0.0</b><span>${t("x_stopb")}</span></button>`; const b = $(".ls-big", box), e = $("b", b), tick = () => { if (!live()) return; e.textContent = ms() < 2000 ? (ms() / 1000).toFixed(1) : "?"; requestAnimationFrame(tick); }; tick(); down(b, () => { if (!live() || ms() < 500) return; const v = ms(); finish(v); e.textContent = (v / 1000).toFixed(2); }); },
       async green() { box.innerHTML = `<button class="ls-big red2"><b>✋</b><span>${t("x_wait")}</span></button>`; const b = $(".ls-big", box); let on = 0; down(b, () => { if (!live()) return; if (!on) { $("span", b).textContent = t("x_early"); return finish(0, false); } const v = now() - on; $("span", b).textContent = (v / 1000).toFixed(2) + " s"; finish(v); });
