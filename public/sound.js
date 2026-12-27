@@ -30,6 +30,8 @@ const M = "D4 F4 A4 D5 - A4 C5 A4 F4 G4 - - E4 G4 C5 E5 - C5 D5 A4 F4 A4 - - D4 
 const B = ["D3", "F3", "C3", "D3", "D3", "A2", "C3", "D3"], S = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const hz = (s) => 440 * 2 ** ((S[s[0]] + (+s[1] + 1) * 12 - 69) / 12);
 const TUNES = {
+  // Original tiptoe in A minor for Heist Crew.
+  heist: { m: "A3 - - C4 - - E4 - D4 - C4 - B3 - - - A3 - - C4 - - F4 - E4 - D4 - E4 - - -".split(" "), b: ["A2", "A2", "D3", "E3", "A2", "F2", "D3", "E3"], bar: 4, step: 0.14 },
   // Original lounge shuffle in C for Same Brain.
   brain: { m: "E4 - G4 - A4 - G4 E4 - - C5 - A4 - - - D4 - F4 - A4 - F4 D4 - - B4 - G4 - - -".split(" "), b: ["C3", "A2", "C3", "A2", "D3", "D3", "G2", "G2"], bar: 4, step: 0.18 },
   pirates: { m: M, b: B, bar: 6, step: 0.165 },

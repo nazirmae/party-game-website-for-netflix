@@ -1,5 +1,5 @@
 import { t, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, stayAwake, COLORS } from "./util.js"; import { chest } from "./art.js"; import { sfx, unlock } from "./sound.js";
-import { joinForm } from "./main.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js"; import { brainPhone } from "./brain-phone.js";
+import { joinForm } from "./main.js"; import { potatoPhone } from "./potato-phone.js"; import { carnagePhone } from "./carnage-phone.js"; import { brainPhone } from "./brain-phone.js"; import { heistPhone } from "./heist-phone.js";
 export function runPhone(app, seat) {
   let S = null, sel = null, locked = null, whom = false, deadline = 0, shown = "", fails = 0, dead = false, lastV = -1, lastNew = Date.now(), notice = "";
   app.className = "phone"; app.innerHTML = `<div class="ph-wait"><h2>…</h2></div>`; stayAwake();
@@ -14,12 +14,12 @@ export function runPhone(app, seat) {
     if (!sel || locked) return; const mine = (locked = { ...sel, turn: S.turn }); saved.set("gpPick", mine); sfx("lock"); navigator.vibrate?.(40); draw();
     if (!(await act(mine.kind, mine.to)) && !dead && locked === mine) { locked = null; notice = t("net"); draw(); }
   };
-  const own = { potato: potatoPhone(app, seat, act), carnage: carnagePhone(app, seat, act), brain: brainPhone(app, seat, act) }; let hand = null;
+  const own = { potato: potatoPhone(app, seat, act), carnage: carnagePhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act) }; let hand = null;
   function draw() {
     if (dead || !S) return;
     if (S.lang !== getLang()) setLang(S.lang);
     const me = S.players.find((p) => p.id === seat.id), key = JSON.stringify([S.app, S.phase, S.turn, S.captain, me, sel, locked, whom, S.players.length, S.lang, notice]);
-    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; app.classList.toggle("spudly", S.app === "potato"); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("minded", S.app === "brain");
+    const hot = own[S.app] && me && S.phase !== "lobby"; if (key === shown && !hot) return; const fresh = key !== shown; shown = key; app.classList.toggle("spudly", S.app === "potato"); app.classList.toggle("grim", S.app === "carnage"); app.classList.toggle("minded", S.app === "brain"); app.classList.toggle("shady", S.app === "heist");
     if (!hot) app.classList.remove("hotnow");
     const col = me ? COLORS[me.col] : "#ffc52e"; app.style.setProperty("--me", col);
     const cap = S.captain === seat.id, bar = `<header class="ph-top"><b>${esc(seat.av)} ${esc(seat.name)}</b>${me && S.app === "pirates" && S.phase !== "lobby" ? `<b class="purse">${me.gold} ${t("gold")}</b>` : `<b>${esc(seat.code)}</b>`}</header>`;
@@ -67,7 +67,7 @@ export function runPhone(app, seat) {
           S = state; notice = Date.now() - lastNew > 40000 ? t("lost") : ""; draw();
         }
       } catch { if (++fails === 4) { notice = t("net"); shown = ""; draw(); } }
-      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : S?.app === "potato" && S.phase === "play" ? 400 : 900));
+      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : ["potato", "heist"].includes(S?.app) && S.phase === "play" ? 400 : 900));
     }
   })();
 }

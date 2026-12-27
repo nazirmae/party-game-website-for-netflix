@@ -1,6 +1,11 @@
-// Gives the Same Brain site its own title, icon and link preview. Netlify sets SITE_NAME.
+// Gives each single-game site its own title, icon and link preview. Netlify sets SITE_NAME.
 import { readFile, writeFile } from "node:fs/promises";
-if ((process.env.SITE_NAME ?? "").startsWith("same-brain")) {
-  const f = "public/index.html", s = await readFile(f, "utf8");
-  await writeFile(f, s.replace("<title>Fiesta Night</title>", "<title>Same Brain · Mismo Cerebro</title>").replace("Party games for 2 to 8 players. One big screen, phones as controllers.", "Think like your friends. A party game for 3 to 8 players with phones as controllers.").replace("🎉", "🧠").replace("#0b4a5c", "#ffd23f"));
+const SITES = {
+  "same-brain": ["Same Brain · Mismo Cerebro", "Think like your friends. A party game for 3 to 8 players with phones as controllers.", "🧠", "#ffd23f"],
+  "heist-crew": ["Heist Crew · El Gran Robo", "Rob a bank together by shouting at each other. A party game for 2 to 8 players with phones as controllers.", "🦝", "#22b573"],
+};
+const mine = Object.entries(SITES).find(([k]) => (process.env.SITE_NAME ?? "").startsWith(k))?.[1];
+if (mine) {
+  const f = "public/index.html", s = await readFile(f, "utf8"), [title, about, icon, color] = mine;
+  await writeFile(f, s.replace("Fiesta Night", title).replace("Party games for 2 to 8 players. One big screen, phones as controllers.", about).replace("🎉", icon).replace("#0b4a5c", color));
 }
