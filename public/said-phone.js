@@ -1,0 +1,38 @@
+// The phone for 100 Latinos Said: one box to write in, and something to do even when it is not your turn.
+import { t, getLang } from "./i18n.js"; import { $, $$, esc } from "./util.js"; import { sfx } from "./sound.js"; import { inLang } from "./rules.js"; import { byId, QUICK } from "./said-rules.js"; import { chancla } from "./said-art.js";
+export function saidPhone(app, seat, act) {
+  let S, H, bar = "", big = () => {}, step = -1, due = 0, born = 0, sent = "", idea = "", shown = "", sheet = [], pushing = false, bet = "", text = "";
+  setInterval(() => { const b = $(".sq-clock i", app); if (b && S) b.style.transform = `scaleX(${Math.max(0, Math.min(1, (due - Date.now()) / (S.secs * 1000)))})`; }, 250);
+  const L = (s) => inLang(s, getLang()), who = (id) => { const p = S.players.find((x) => x.id === id); return p ? esc(p.name) : ""; };
+  function send(say) { if (sent || !say) return; sent = say; const n = step, k = Date.now() - born; sfx("lock"); navigator.vibrate?.(30); draw(true); act("do", "", { n, say, k }).then((ok) => { if (!ok && n === step) { sent = ""; draw(true); } }); }
+  function hint(say) { if (!say) return; idea = say; const n = step; text = ""; sfx("tap"); draw(true); act("idea", "", { n, say }); }
+  // The five quick answers go one by one, and each is repeated until the big screen has it.
+  async function push() { if (pushing) return; pushing = true; const n = step; while (n === step && S.phase === "final") { const have = S.got[seat.id] ?? 0; if (have >= sheet.length) break; await act("one", "", { n, say: sheet[have] || " ", k: have }); await new Promise((r) => setTimeout(r, 450)); } pushing = false; }
+  const form = (id, label, max = 36) => `<form class="sq-form" data-f="${id}"><input name="x" maxlength="${max}" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" placeholder="${label}" aria-label="${label}"><button class="btn gold">${t("y_send")}</button></form>`;
+  function draw(force) {
+    const me = S.players.find((p) => p.id === seat.id), mine = S.teams[seat.id], key = JSON.stringify([step, S.phase, S.captain, S.lang, S.q, S.open, S.score, S.strikes, S.done.includes(seat.id), S.got[seat.id], H?.ideas, S.won]); if (!force && key === shown) return; shown = key;
+    if (S.phase === "podium") return big(S.won === mine ? "🏆" : t("y_lose"), `${t("y_champ", { t: t("y_t" + S.won) })}<br>${t("y_pts", { n: me.pts })}`, S.captain === seat.id ? `<button class="btn gold big">${t("play")}</button>` : "");
+    const box = $(".sq-form input", app), typing = box === document.activeElement; if (box) text = box.value; const q = S.q !== null ? byId(S.q) : null, on = S.who.includes(seat.id), did = sent || S.done.includes(seat.id), tick = `<div class="sq-clock"><i></i></div>`, ask = q ? `<h2 class="sq-q">${L(q.q)}</h2>` : "";
+    const open = q && S.open.length ? `<div class="sq-open">${[...S.open].sort((a, b) => a - b).map((i) => `<span><b>${i + 1}</b> ${L(q.a[i].t)}</span>`).join("")}</div>` : "", tv = `<div class="sq-mid"><p>${sent && ["face", "say", "steal"].includes(S.phase) ? `${t("y_said")}<br><b>“${esc(sent)}”</b>` : t("y_wait")}</p></div>${S.phase === "show" && q && S.at !== "face" ? open : ""}`;
+    let html = tv, live = false;
+    if (S.phase === "face" && on && !did) { html = `${tick}${ask}${form("do", t("y_write"))}<p class="sq-sm">${t("y_faceq")}</p>`; live = true; }
+    else if (S.phase === "choose" && on && !did) html = `${tick}<h2>${t("y_playq")}</h2><button class="sq-pick a" data-do="play"><b>💪 ${t("y_play")}</b><small>${t("y_play_d")}</small></button><button class="sq-pick" data-do="pass"><b>👉 ${t("y_pass")}</b><small>${t("y_pass_d")}</small></button>`;
+    else if (["say", "steal"].includes(S.phase) && on && !did) { const ideas = H?.ideas ?? [], alone = Object.values(S.teams).filter((x) => x === mine).length < 2; live = true; html = `${tick}<div class="sq-turn">${S.phase === "steal" ? "🥷 " + t("y_stealq") : t("y_yours")}</div>${ask}${form("do", t("y_write"))}${alone ? "" : `<h3>💬 ${t("y_ideas")}</h3>${ideas.length ? `<div class="sq-ideas">${ideas.map((x, i) => `<button data-idea="${i}"><small>${who(x.id)}</small>${esc(x.say)}</button>`).join("")}</div>` : `<p class="sq-sm">${t("y_noideas")}</p>`}`}${open}`; }
+    else if (["say", "steal"].includes(S.phase) && !on) { const helps = S.teams[S.who[0]] === mine, plots = S.phase === "say" && !helps; if (helps || plots) { live = true; html = `${tick}${ask}<h3>${helps ? `💬 ${t("y_help", { a: who(S.who[0]) })}` : `🥷 ${t("y_plot")}`}</h3>${form("idea", t("y_idea"))}<p class="sq-sm">${idea ? `✔ ${t("y_sent", { x: esc(idea) })}` : t(helps ? "y_help2" : "y_plot2", { a: who(S.who[0]) })}</p>${open}`; } }
+    else if (S.phase === "appeal" && S.wrong) html = `${tick}<div class="sq-mid"><p>${did ? "✔ " + t("y_tapped") : t("y_appeal2", { x: esc(S.wrong.say), a: who(S.wrong.id) })}</p>${did ? "" : `<button class="sq-chancla" data-do="yes"><i>${chancla}</i><b>${t("y_appeal")}</b></button>`}</div>`;
+    else if (S.phase === "final") {
+      const n = Math.max(sheet.length, S.got[seat.id] ?? 0);
+      if (S.pair.includes(seat.id)) { if (n < QUICK) { live = true; html = `${tick}<small class="sq-n">${t("y_q", { n: n + 1 })}</small><h2 class="sq-q">${L(byId(S.qs[n]).q)}</h2>${form("one", t("y_write"))}<button class="sq-skip" data-skip>${t("y_skip")}</button>`; } else html = `<div class="sq-mid"><p>${t("y_done")}</p></div>`; }
+      else html = `${tick}<div class="sq-mid"><h2>${t("y_bet", { n: S.goalF })}</h2>${bet ? `<p>${t("y_betd", { x: t(bet === "y" ? "y_yes" : "y_no") })}</p>` : `<div class="sq-two"><button class="sq-pick a" data-bet="y"><b>👍 ${t("y_yes")}</b></button><button class="sq-pick" data-bet="n"><b>👎 ${t("y_no")}</b></button></div>`}</div>`;
+    }
+    app.innerHTML = `${bar}<div class="sq t${mine}"><div class="sq-team"><b>${mine === undefined ? "" : t("y_t" + mine)}</b><span>${S.score[mine] ?? 0} – ${S.score[1 - mine] ?? 0}</span></div>${html}</div>`;
+    const f = $(".sq-form", app); if (f) { f.x.value = text; if (live && (typing || f.dataset.f !== "idea")) f.x.focus({ preventScroll: true }); f.onsubmit = (e) => { e.preventDefault(); const v = f.x.value.trim(); if (!v) return; f.x.value = text = ""; if (f.dataset.f === "do") send(v); else if (f.dataset.f === "idea") hint(v); else next(v); }; } else text = "";
+    $$("[data-do]", app).forEach((b) => (b.onclick = () => send(b.dataset.do))); $$("[data-idea]", app).forEach((b) => (b.onclick = () => { f.x.value = text = H.ideas[+b.dataset.idea].say; sfx("tap"); }));
+    $$("[data-bet]", app).forEach((b) => (b.onclick = () => { bet = b.dataset.bet; sfx("lock"); act("bet", "", { n: step, say: bet }); draw(true); })); if ($("[data-skip]", app)) $("[data-skip]", app).onclick = () => next("");
+  }
+  function next(v) { while (sheet.length < (S.got[seat.id] ?? 0)) sheet.push(""); sheet.push(v); if ($(".sq-form input", app)) $(".sq-form input", app).value = ""; text = ""; sfx("lock"); navigator.vibrate?.(20); push(); draw(true); }
+  return (s, b, g, fresh, hand) => {
+    S = s; H = hand; bar = b; big = g; if (s.step !== step) { const turn = s.who.includes(seat.id) && ["face", "choose", "say", "steal", "final"].includes(s.phase), keep = $(".sq-form", app)?.dataset.f === "idea" && ["say", "steal"].includes(s.phase) && !turn; step = s.step; sent = ""; idea = ""; bet = ""; sheet = []; born = Date.now(); due = Date.now() + s.left; if (!keep) { text = ""; const x = $(".sq-form input", app); if (x) x.value = ""; } if (turn) navigator.vibrate?.([80, 50, 80]); }
+    if (s.phase === "final" && sheet.length > (s.got[seat.id] ?? 0)) push(); draw(fresh);
+  };
+}

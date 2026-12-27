@@ -1,5 +1,5 @@
 import { t, setLang, getLang } from "./i18n.js"; import { $, $$, api, saved, esc, stayAwake, COLORS } from "./util.js"; import { unlock } from "./sound.js";
-import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { farsantePhone } from "./farsante-phone.js"; import { huntPhone } from "./hunt-phone.js"; import { courtPhone } from "./court-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js"; import { talePhone } from "./tale-phone.js"; import { debtPhone } from "./debt-phone.js"; import { piratesPhone } from "./pirates-phone.js";
+import { joinForm } from "./main.js"; import { dress } from "./games.js"; import { farsantePhone } from "./farsante-phone.js"; import { huntPhone } from "./hunt-phone.js"; import { saidPhone } from "./said-phone.js"; import { courtPhone } from "./court-phone.js"; import { brainPhone } from "./brain-phone.js"; import { lastPhone } from "./last-phone.js"; import { heistPhone } from "./heist-phone.js"; import { talePhone } from "./tale-phone.js"; import { debtPhone } from "./debt-phone.js"; import { piratesPhone } from "./pirates-phone.js";
 export function runPhone(app, seat) {
   let S = null, shown = "", fails = 0, dead = false, lastV = -1, lastNew = Date.now(), notice = "";
   app.className = "phone"; app.innerHTML = `<div class="ph-wait"><h2>…</h2></div>`; stayAwake();
@@ -10,7 +10,7 @@ export function runPhone(app, seat) {
     for (let i = 0; i < 4; i++) { try { await api("act", body); return true; } catch (e) { if (e.code === "not_you") { leave(t("gone")); return false; } await new Promise((r) => setTimeout(r, 400)); } }
     return false;
   };
-  const own = { pirates: piratesPhone(app, seat, act), court: courtPhone(app, seat, act), carnage: huntPhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act), last: lastPhone(app, seat, act), tale: talePhone(app, seat, act), debt: debtPhone(app, seat, act), farsante: farsantePhone(app, seat, act) }; let hand = null;
+  const own = { pirates: piratesPhone(app, seat, act), court: courtPhone(app, seat, act), said: saidPhone(app, seat, act), carnage: huntPhone(app, seat, act), brain: brainPhone(app, seat, act), heist: heistPhone(app, seat, act), last: lastPhone(app, seat, act), tale: talePhone(app, seat, act), debt: debtPhone(app, seat, act), farsante: farsantePhone(app, seat, act) }; let hand = null;
   function draw() {
     if (dead || !S) return;
     if (S.lang !== getLang()) setLang(S.lang);
@@ -38,7 +38,7 @@ export function runPhone(app, seat) {
           S = state; notice = Date.now() - lastNew > 40000 ? t("lost") : ""; draw();
         }
       } catch { if (++fails === 4) { notice = t("net"); shown = ""; draw(); } }
-      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : S?.app === "heist" && S.phase === "play" || S?.app === "pirates" && S.phase === "cave" || S?.app === "tale" && ["write", "quick"].includes(S.phase) || S?.app === "last" && S.phase !== "podium" && S.phase !== "lobby" ? 400 : 900));
+      await new Promise((r) => setTimeout(r, document.hidden ? 4000 : S?.app === "heist" && S.phase === "play" || S?.app === "pirates" && S.phase === "cave" || S?.app === "said" && !["lobby", "podium"].includes(S.phase) || S?.app === "tale" && ["write", "quick"].includes(S.phase) || S?.app === "last" && S.phase !== "podium" && S.phase !== "lobby" ? 400 : 900));
     }
   })();
 }

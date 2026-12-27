@@ -1,4 +1,4 @@
-import { TALE_EN, TALE_ES } from "./tale-text.js"; import { DEBT_EN, DEBT_ES } from "./debt-text.js"; import { PIRATES_EN, PIRATES_ES } from "./pirates-text.js"; import { HUNT_EN, HUNT_ES } from "./hunt-text.js"; import { COURT_EN, COURT_ES } from "./court-text.js";
+import { TALE_EN, TALE_ES } from "./tale-text.js"; import { DEBT_EN, DEBT_ES } from "./debt-text.js"; import { PIRATES_EN, PIRATES_ES } from "./pirates-text.js"; import { HUNT_EN, HUNT_ES } from "./hunt-text.js"; import { SAID_EN, SAID_ES } from "./said-text.js"; import { COURT_EN, COURT_ES } from "./court-text.js";
 import { SOLO } from "./site.js"; import { MORE_EN, MORE_ES } from "./last-text.js";
 const T = {
 en: {
@@ -152,7 +152,7 @@ Object.assign(T.es, { name: "Tu nombre", go: "Entrar", need: "Se necesitan al me
   tale: "Puro Cuento", tale_d: "Inventa una mentira. Encuentra la verdad. Cuidado con la nariz.", th1: "Cada ronda es un tipo de cuento distinto.", th2: "Escribe una mentira en tu celular. ¡Que parezca verdad!", th3: "Encuentra la verdad: 2 puntos.", th4: "1 punto por cada persona que engañes, y te crece la nariz.",
   t_first: "A mentir", t_first_d: "Escribe una respuesta que parezca verdad.", t_double: "Puntos dobles", t_double_d: "La última vale el doble.", t_write: "Escribe una mentira en tu celular. ¡Que parezca verdad!", t_vote: "Solo una es verdad. ¿Cuál?", t_true: "¡VERDAD!", t_by: "Mentira de {a}", t_house: "La inventó el juego", t_house_d: "¡Esa la inventó el juego!", t_fool: "¡{a} engañó a {n}!", t_got: "¡{a} encontró la verdad!", t_got_many: "¡{a} encontraron la verdad!", t_nobody: "¡Nadie encontró la verdad!",
   t_win: "¡Gana {a}!", t_tie: "Empate: {a}", t_liar: "Mejor mentira: {a} (engañó a {n})", t_eye: "Mejor detective: {a} ({n} aciertos)", t_tip: "Escribe una mentira que se crean", t_ph: "Tu mentira", t_istrue: "¡Esa es la verdad! Ahora escribe una mentira.", t_find: "¿Cuál es la verdad?", t_yours: "Tu mentira", t_yes: "¡Bien jugado!", this_one: "Están en este", missing: "Faltan {n} jugadores", missing1: "Falta 1 jugador" });
-Object.assign(T.en, MORE_EN, TALE_EN, DEBT_EN, PIRATES_EN, HUNT_EN, COURT_EN); Object.assign(T.es, MORE_ES, TALE_ES, DEBT_ES, PIRATES_ES, HUNT_ES, COURT_ES);
+Object.assign(T.en, MORE_EN, TALE_EN, DEBT_EN, PIRATES_EN, HUNT_EN, COURT_EN, SAID_EN); Object.assign(T.es, MORE_ES, TALE_ES, DEBT_ES, PIRATES_ES, HUNT_ES, COURT_ES, SAID_ES);
 if (SOLO) for (const l of ["en", "es"]) T[l].brand = T[l][SOLO];
 let lang = "en";
 try { lang = localStorage.gpLang || (navigator.language.startsWith("es") ? "es" : "en"); } catch {}
