@@ -1,0 +1,15 @@
+[
+ {"id":"hook","say":["Cuba is having one of its worst years ever.","Almost no oil.","The lights keep going out.","So how did it get here?"]},
+ {"id":"batista","say":["January 1959.","The dictator, Batista,","runs away on a plane.","And this rebel takes over.","Fidel Castro.","Huge crowds celebrate."]},
+ {"id":"take","say":["Then Fidel takes over American companies.","Oil. Sugar. Banks.","All of it."]},
+ {"id":"embargo","say":["America is furious.","It stops trading with Cuba.","That's the embargo.","And it's still there today."]},
+ {"id":"soviet","say":["So Cuba finds a new best friend.","The Soviet Union.","It sends oil, food and machines."]},
+ {"id":"school","say":["Fidel makes schools and doctors free.","Almost everyone learns to read."]},
+ {"id":"prison","say":["But there's a price.","Only one party.","No free press.","Speak against him,","and you could go to prison."]},
+ {"id":"store","say":["The government runs almost every business.","And a lot of it works badly."]},
+ {"id":"fall","say":["Then, in 1991,","the Soviet Union falls apart.","No more help.","Cuba's economy drops by about a third."]},
+ {"id":"chair","say":["Fidel dies in 2016.","But his system stays."]},
+ {"id":"leave","say":["In just two years, 2022 and 2023,","about one million people leave."]},
+ {"id":"now","say":["And in 2026,","the U.S. blocks the oil coming in.","The economy shrinks by almost 12 percent."]},
+ {"id":"end","say":["So who is to blame?","Fidel's system?","America's embargo?","Or both?","Tell me what you think."]}
+]
