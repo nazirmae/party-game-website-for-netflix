@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fool's Gold</title>
+<meta name="description" content="Run your family's jewelry shop by day. Do jobs you should not talk about by night. A first-person business game with a story.">
+<meta property="og:title" content="Fool's Gold"><meta property="og:description" content="Run your family's jewelry shop by day. Do jobs you should not talk about by night.">
+<meta name="theme-color" content="#2a0d18">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232a0d18'/><circle cx='16' cy='19' r='8' fill='none' stroke='%23f2b632' stroke-width='3.4'/><path d='M11 7h10l-5 6z' fill='%23d11c36'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Yeseva+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="stats"><b id="clock"></b><span id="cash"></span><span id="dirty"></span><span id="gold"></span></div>
+  <div id="goal"><span id="goalT"></span></div>
+  <div id="btns"><button id="bNote">Notebook</button><button id="bMenu">Menu</button></div>
+  <div id="dot"></div><div id="aim"></div><div id="seen"><i></i><span>Hide!</span></div>
+  <button id="act"></button>
+  <div id="stick"><i></i></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="title"><div><h1>Fool's Gold</h1><p>By day you run your family's jewelry shop. By night, the phone rings.</p><div class="row" id="tb"><span>Loading the shop…</span></div><p class="small" id="how"></p></div></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
