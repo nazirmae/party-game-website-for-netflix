@@ -54,7 +54,7 @@ export function buildWorld(renderer) {
   scene.fog = new T.Fog("#c9a58c", 30, 85);
   const hemi = new T.HemisphereLight("#ffe9cf", "#5b4038", 1.1); scene.add(hemi);
   const sun = new T.DirectionalLight("#ffd9a3", 2.2); sun.position.set(-18, 26, 22); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
-  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 24, bottom: -24, near: 4, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
+  Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 24, bottom: -24, near: 4, far: 80 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target); W.sun = sun;
   const world = new T.Group(); scene.add(world);
 
   // Ground
