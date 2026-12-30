@@ -1,30 +1,39 @@
 # Fool's Gold for Roblox: where this stands
 
-A Roblox version of the web game in `../foolsgold` (first-person jewelry shop, Chapter 1). Not playable yet: the server start script and all the client screens are missing.
+A Roblox version of the web game in `../foolsgold`: you run your dad's jewelry shop, make and sell pieces, haggle, spot fakes, pay a debt and find out who framed him. Chapter 1 is complete, with 10 shop levels and 13 upgrades. Up to 6 players per server, each with their own shop.
+
+**It has never been opened in Roblox Studio.** It was only tested with a home-made stand-in for Roblox (see Tests). Trying it in Studio is the first thing to do.
+
+## Open it
+1. Open `FoolsGold.rbxl` in Roblox Studio and press Play (F5).
+2. Saving only works after the game is published (it can stay private). To save while testing in Studio, also turn on Game Settings > Security > Enable Studio Access to API Services.
 
 ## What the owner asked for
-- Make the game on Roblox. Work without asking for permission, but **do not spend money** (no Robux, no paid tools, no more Netlify deploys).
+- Work without asking for permission, but **do not spend money** (no Robux, no paid tools, no more Netlify deploys).
 - It must feel good on PC and phone. Complaints about the web version: walls that break up, the graphics, the controls and the gameplay on PC.
 - Style: like Schedule 1 and shop management games, with a good story and an incremental feel.
 
-## Done
-- `src/shared/Rules.luau`: money rules, customers, haggling, 10 shop levels, 13 upgrades.
-- `src/shared/Lines.luau`: small talk.
-- `src/server/Game.luau`: one player's day and every place in the shop. It talks to the player only through `env` (see below).
-- `src/server/Story.luau`: the whole story of chapter 1.
-- `test/bot.luau`: plays the rules and story without Roblox. 60 runs reach the ending with no errors.
-- `build/world.luau`, `build/build.luau`: build the street and 6 shops into `FoolsGold.rbxl`. Never opened in Studio and never looked at, so check positions, overlaps and lighting.
+## Check these first in Studio
+- Errors in the Output window, on the server and on the player's side.
+- The E prompts: `Main.client` turns them on and off for each player. Every prompt starts turned on.
+- Window sizes and scrolling (`Ui.luau` uses a UIScale), on PC and with the phone emulator.
+- The loupe: a ViewportFrame inside a round CanvasGroup (`Hands.luau`).
+- Sounds: they use files that come with Roblox (`rbxasset://sounds/...`). A missing one is just silent. There is no music.
+- Light by day and by night, and the camera inside the shop.
+- Speed on a phone.
 
-## Missing
-1. `src/server/Main.server.luau`: give each player a shop (`Owner` attribute, name sign), save with DataStore (never overwrite a save that failed to load), call `Game:tick`, check ownership when a prompt is used, and provide `env`.
-2. `src/client/`: all screens, the hands-on games (melt, hammer, set, polish), walking customers, the policeman at night, Teo, the goal arrow, day and night light, prompts turned on only in the player's own shop.
-3. 3D models of the jewelry in the cases (`Slot1`..`Slot18`) and the loupe view. People models.
-4. Tests in Roblox Studio on PC and phone.
+## Files
+- `src/shared`: `Rules` (money, customers, levels, upgrades), `Lines` (small talk), `Pieces` (3D jewelry), `People` (characters and how they walk).
+- `src/server`: `Main` (gives out shops, saves, time), `Game` (a player's day and every place in the shop), `Story` (chapter 1).
+- `src/client`: `Main` (screen info, prompts, customers, policeman, light), `Screens` (all windows), `Hands` (melt, hammer, set, polish, loupe), `Ui` (buttons, windows, sounds).
+- `build/world.luau` makes the street and the shops. `build/build.luau` makes `FoolsGold.rbxl`.
 
-## env, the link between Game and the player
-- `ask(kind, data)` waits for an answer. Kinds: say, choose, haggle, inspect, craft, bench, cases, books, chucho, safe, keypad, letter, notebook, dayend, news, ending. `test/bot.luau` shows the answer each one expects; nil closes it.
-- Do not wait: `toast(text, style)`, `sfx(name)`, `fade(text)`, `line(list)`, `look(id)`, `pop(amount)`, `level(n, title, text)`, `chase(on)`, `push()` (send state), `shop()` (refresh sign and upgrades), `home()`, `save()`, `done()` (close screens).
-- The client must call `Game:caught(ran)` through the server when the policeman catches the player.
+Building again replaces `FoolsGold.rbxl`, so changes made in Studio are lost unless they are also made in `src` or `build`. If you go on in Studio, treat the .rbxl as the real one from then on.
 
-## Tools
-Free: `cargo install --locked lune`. From this folder: `lune run test/bot 60` and `lune run build/build`.
+## Tests
+Free tool: `cargo install --locked lune`. Then `LUNE=lune test/all.sh`.
+- `test/bot`: 60 fast runs of the rules and the story, and one of 60 days.
+- `test/play [days] [seed] [pictures folder] [width] [height]`: runs the real server and player scripts from the .rbxl on `test/mock.luau`, with a bot that presses the real buttons. It also checks property names, saving, coming back and starting over. It can't check looks, physics, touch, real walking or real network speed. The bot jumps from place to place.
+
+## Not made yet
+Chapter 2, music, and an icon and pictures for the game page.

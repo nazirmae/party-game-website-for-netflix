@@ -16,7 +16,9 @@ function G:sfx(n) self.env.sfx(n) end
 function G:say(name, text) self.env.ask("say", { name = name, text = text }) end
 -- opts: { id, label, "go"|"bad"|nil, off }
 function G:choose(name, text, opts)
-	local a = self.env.ask("choose", { name = name, text = text, opts = opts })
+	local send = {} -- no empty places in the list: Roblox would cut it there
+	for i, o in opts do send[i] = { o[1], o[2], o[3] or "", o[4] == true } end
+	local a = self.env.ask("choose", { name = name, text = text, opts = send })
 	for _, o in opts do if o[1] == a and not o[4] then return a end end
 	return opts[#opts][1] -- a strange answer counts as the last one, which is always the safe one
 end
@@ -93,6 +95,10 @@ end
 function G:goal()
 	local S = self.S local f, c = S.flags, self:front()
 	local bag = R.filter(R.bag(S), function(i) return not i.hot and not i.fake end)
+	local function forHer(i) return i.mine and i.type == "ring" and i.metal == "gold" and i.gem == "none" and i.q >= .6 end
+	local n = if f.j2 == "melted" then #R.filter(S.items, forHer) else 2 -- the two rings for the Godmother
+	if f.j2 == "melted" then bag = R.filter(bag, function(i) return not forHer(i) end) end
+	local gold = S.cash >= S.gold * 4 and S.min < 1200
 	local function job(k) return R.find(S.jobs, function(j) return j.kind == k end) end
 	if self.ringing then return "The phone is ringing.", "phone" end
 	if f.alba == "have" then return "Look at the necklace with the loupe at the workbench.", "bench" end
@@ -100,19 +106,29 @@ function G:goal()
 	if S.min < R.CLOSE then
 		if not S.open then return "Open the shop: turn the sign by the door.", "sign" end
 		if job("repair") then return "Do the repair at the workbench.", "bench" end
-		if job("order") then return "You have an order to make at the workbench.", "bench" end
+		local shop = S.min < 1200 local o = job("order") local why = o and not R.ready(S, o) and R.canMake(S, o)
+		if o and not why then return "You have an order to make at the workbench.", "bench" end
+		if o and shop then
+			local need = 0 if S.metal[o.metal] < R.TYPES[o.type].g then need = R.metalPrice(S, o.metal) * (if o.metal == "gold" then (if R.TYPES[o.type].g > 4 then 14 else 4) else 10) elseif o.gem ~= "none" then need = R.GEMS[o.gem].cost end
+			if S.cash >= need then return `{why} for an order. Go to Chucho's Metals, on the street.`, "chucho" end
+		end
+		local broke = S.metal.silver < 3 and S.metal.gold < 3
+		if broke and #bag == 0 then if S.cash >= 40 then return "Buy metal at Chucho's Metals, on the street.", "chucho" end return "You are low on cash. Sit on the stool and wait for repairs and buyers.", "stool" end
 		if #R.shown(S) == 0 and #bag == 0 then return "Make a piece at the workbench. Silver is cheap.", "bench" end
 		if #bag > 0 and #R.shown(S) < R.slots(S) then return "Put your pieces in the display case.", "case" end
-		if #R.shown(S) < 3 and S.metal.silver < 5 and S.metal.gold < 4 then return "Buy metal at Chucho's Metals, on the street.", "chucho" end
-		return "Make more pieces, or sit on the stool until someone comes.", if #R.shown(S) < R.slots(S) then "bench" else "stool"
+		if n < 2 and S.metal.gold >= 4 then return `Make plain gold rings with 3 stars or more ({n} of 2). Don't sell them.`, "bench" end
+		if n < 2 and gold then return "Buy 4 g of gold at Chucho's Metals for the Godmother's rings.", "chucho" end
+		if #R.shown(S) < 3 and S.metal.silver < 5 and S.metal.gold < 4 and S.cash >= 40 then return "Buy metal at Chucho's Metals, on the street.", "chucho" end
+		return "Make more pieces, or sit on the stool until someone comes.", if #R.shown(S) < math.min(4, R.slots(S)) then "bench" else "stool"
 	end
 	if self:nightWork() then if S.min < 1170 then return "Meet Teo in the alley after 7:30 pm.", "stool" end return "Meet Teo in the alley next to your shop.", "teo" end
 	if f.j1 == "have" then return "Melt the three rings at the workbench.", "bench" end
 	if f.j1 == "melted" then return "Take the gold to locker 7 at the bus stop. Avoid the policeman.", "locker" end
 	if f.j2 == "have" then return "Melt the bracelet at the workbench.", "bench" end
 	if f.j2 == "melted" then
-		local n = #R.filter(S.items, function(i) return i.mine and i.type == "ring" and i.metal == "gold" and i.gem == "none" and i.q >= .6 end)
-		if n < 2 then return `Make plain gold rings with 3 stars or more ({n} of 2).`, "bench" end return "Leave the two rings in locker 7 at the bus stop.", "locker"
+		if n < 2 and S.metal.gold >= 4 then return `Make plain gold rings with 3 stars or more ({n} of 2).`, "bench" end
+		if n < 2 and gold then return "Buy 4 g of gold at Chucho's Metals for the Godmother's rings.", "chucho" end
+		if n >= 2 then return "Leave the two rings in locker 7 at the bus stop.", "locker" end
 	end
 	if f.dadCall and not f.back then if f.code then return "Try the numbers from Mom's ring on the back room door.", "back" end return "Look at Mom's ring, in the frame by your desk.", "frame" end
 	if f.back and not R.has(S.clues, "wall") then return "Look around in the back room.", "wall" end

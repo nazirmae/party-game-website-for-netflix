@@ -10,7 +10,8 @@ local function new(class, props, parent) local o = I.new(class) for k, v in prop
 -- x and z are the middle, y is the bottom. ctx has the frame the numbers are relative to.
 local function box(ctx, name, w, h, d, x, y, z, color, mat, o)
 	o = o or {} local p = I.new("Part") p.Name = name p.Size = V3.new(w, h, d) p.CFrame = ctx.cf * CF.new(x, y + h / 2, z) * (o.rot or CF.new())
-	p.Color = hex(color) p.Material = mat or M.SmoothPlastic p.Anchored = true p.TopSurface = E.SurfaceType.Smooth p.BottomSurface = E.SurfaceType.Smooth
+	p.Color = hex(color) p.Material = if mat == M.Glass and (o.t or 0) > 0 then M.SmoothPlastic else mat or M.SmoothPlastic -- real glass hides see-through things behind it
+	 p.Anchored = true p.TopSurface = E.SurfaceType.Smooth p.BottomSurface = E.SurfaceType.Smooth
 	p.CanCollide = o.solid ~= false p.Transparency = o.t or 0 p.CastShadow = o.shadow ~= false p.Reflectance = o.ref or 0 if o.shape then p.Shape = o.shape end
 	if o.attr then for k, v in o.attr do p:SetAttribute(k, v) end end
 	p.Parent = o.to or ctx.m return p
@@ -28,7 +29,7 @@ end
 local function light(part, color, range, b, class) return new(class or "PointLight", { Color = hex(color), Range = range, Brightness = b, Shadows = false }, part) end
 local function spot(ctx, kind, x, y, z, action, object, dist)
 	local p = box(ctx, "Spot_" .. kind, 1, 1, 1, x, y - .5, z, "ffffff", nil, { t = 1, solid = false, shadow = false, to = ctx.spots }) p.CanQuery = false p.CanTouch = false
-	new("ProximityPrompt", { Name = "Prompt", ActionText = action, ObjectText = object, RequiresLineOfSight = false, MaxActivationDistance = dist or 8, KeyboardKeyCode = E.KeyCode.E, Enabled = false }, p)
+	new("ProximityPrompt", { Name = "Prompt", ActionText = action, ObjectText = object, RequiresLineOfSight = false, MaxActivationDistance = dist or 8, KeyboardKeyCode = E.KeyCode.E }, p)
 	p:SetAttribute("Kind", kind) return p
 end
 
@@ -61,7 +62,7 @@ local function shop(root, i, cf)
 	local H, wall, wood, dark = 14, "d9c3a0", "6b4228", "4a2c1c"
 	-- floor, ceiling, walls: thick, and none of them overlap
 	box(ctx, "Floor", 42, .5, 60, 0, -.5, 31, "8a5a38", M.WoodPlanks, { attr = { Floor = true } }) box(ctx, "Ceiling", 42, .6, 60, 0, H, 31, "efe2cb", M.SmoothPlastic)
-	box(ctx, "WallL", 1, H + .6, 62, -21.5, 0, 31, wall, M.SmoothPlastic, { attr = { Wall = true } }) box(ctx, "WallR", 1, H + .6, 62, 21.5, 0, 31, wall, M.SmoothPlastic, { attr = { Wall = true } })
+	box(ctx, "OuterL", .5, H + .6, 62, -21.75, 0, 31, BRICKS[(i - 1) % #BRICKS + 1], M.Brick) box(ctx, "WallL", .5, H + .6, 62, -21.25, 0, 31, wall, M.SmoothPlastic, { attr = { Wall = true } }) box(ctx, "OuterR", .5, H + .6, 62, 21.75, 0, 31, BRICKS[(i - 1) % #BRICKS + 1], M.Brick) box(ctx, "WallR", .5, H + .6, 62, 21.25, 0, 31, wall, M.SmoothPlastic, { attr = { Wall = true } })
 	box(ctx, "WallBack", 42, H, 1, 0, 0, 61.5, wall, M.SmoothPlastic, { attr = { Wall = true } })
 	box(ctx, "WallMid1", 26, H, 1, -8, 0, 47.5, wall, M.SmoothPlastic, { attr = { Wall = true } }) box(ctx, "WallMid2", 10, H, 1, 16, 0, 47.5, wall, M.SmoothPlastic, { attr = { Wall = true } }) box(ctx, "WallMid3", 6, H - 9, 1, 8, 9, 47.5, wall, M.SmoothPlastic, { attr = { Wall = true } })
 	-- wood panels, rails and beams, sitting on the walls
@@ -142,7 +143,7 @@ function W.build(ws)
 	c = b(4, 62, 56, "AURUM", { col = "2a2430", mat = M.Marble, front = "17121a", awn = { "17121a", "d8a441" }, sign = "0d0a10", fg = "ffd56b", floors = 3, seed = 9 }) spot(c, "aurum", 60, 4, -2.4, "Look in the window", "Aurum", 11) for _, x in { 37, 87 } do cyl(c, "Column", 1.1, 11, x, 0, -2.4, "e9e4dc", M.Marble) end
 	b(5, 48, 28, "Emilio & Sons", { col = "6b5a3c", awn = { "4f6b62", "f3e3c4" }, floors = 1, seed = 7 })
 	c = cell(5) box(c, "Plaza", 28, .5, 40, 76, -.5, 20, "b9a893", M.Pavement) box(c, "PlazaBack", 28, 24, 1, 76, 0, 40.5, "8a4f56", M.Brick) box(c, "Roof", 14, .5, 6, 72, 9, 2, "33545e", M.Metal) for _, x in { 65.4, 78.6 } do box(c, "RoofPost", .5, 9, .5, x, 0, 4.4, "2e2830", M.Metal) box(c, "RoofPost", .5, 9, .5, x, 0, -.4, "2e2830", M.Metal) end box(c, "ShelterBack", 13, 6, .2, 72, 2, 4.6, "9fc3cc", M.Glass, { t = .5 }) box(c, "Bench", 8, .4, 1.8, 69.5, 1.8, 3.2, "8a5a38", M.Wood) for _, x in { 66.4, 72.6 } do box(c, "BenchLeg", .4, 1.8, 1.4, x, 0, 3.2, "2e2830", M.Metal) end
-	local bs = box(c, "BusSign", 7, 1.6, .3, 72, 9.7, -1, "33545e", nil, { solid = false }) text(bs, E.NormalId.Front, "Bus stop", "fff3dc") box(c, "Lockers", 8.6, 7, 2, 83.5, 0, 6, "c9572e", M.Metal) for k = 0, 7 do local p = box(c, "LockerDoor", 1.9, 3, .15, 80.4 + (k % 4) * 2.1, .3 + (k // 4) * 3.3, 4.9, if k == 6 then "f1b53b" else "a13f1d", M.Metal, { solid = false }) text(p, E.NormalId.Front, tostring(k + 1), "2a0d18") end spot(c, "locker", 83.5, 4, 3.6, "Open", "Locker 7", 9)
+	local bs = box(c, "BusSign", 7, 1.6, .3, 72, 9.7, -1, "33545e", nil, { solid = false }) text(bs, E.NormalId.Front, "Bus stop", "fff3dc") box(c, "Lockers", 8.6, 7, 2, 83.5, 0, 6, "c9572e", M.Metal) for k = 0, 7 do local p = box(c, "LockerDoor", 1.9, 3, .15, 86.7 - (k % 4) * 2.1, 3.6 - (k // 4) * 3.3, 4.9, if k == 6 then "f1b53b" else "a13f1d", M.Metal, { solid = false }) text(p, E.NormalId.Front, tostring(k + 1), "2a0d18") end spot(c, "locker", 83.5, 4, 3.6, "Open", "Locker 7", 9)
 	b(6, 48, 28, "Pharmacy", { col = "5f7a70", awn = { "3d7f6b", "f2f2f2" }, seed = 8 }) b(6, 76, 28, "Tacos El Güero", { col = "b5654a", awn = { "f1b53b", "c2452d" }, floors = 1, seed = 10 })
 	-- street things
 	local function tree(x, z) box(ctx, "TreeBox", 3.4, .3, 3.4, x, 0, z, "5d4a3a", M.Ground) cyl(ctx, "Trunk", .45, 6, x, 0, z, "6b4a32", M.Wood) for _, q in { { 0, 5, 0, 2.9 }, { 1.2, 7, .6, 2.1 }, { -1.2, 6.6, -.5, 2.2 } } do ball(ctx, "Leaves", q[4], x + q[1], q[2], z + q[3], "648f4a", M.Grass, { solid = false }) end end
